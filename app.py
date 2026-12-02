@@ -1,3 +1,11 @@
+import tempfile
+from pathlib import Path as _P
+try:
+    MEDIA_DIR = _P(__file__).resolve().parent / "media"
+    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+except Exception:
+    MEDIA_DIR = _P(tempfile.gettempdir()) / "nursery_media"
+    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 import io, json
 from pathlib import Path
 from contextlib import redirect_stdout
@@ -23,13 +31,10 @@ try:
 except Exception:
     _d = pathlib.Path(tempfile.gettempdir()) / "nursery_media"
     _d.mkdir(parents=True, exist_ok=True)
-MEDIA_DIR = _d
-MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
 def Save_uploads(files, prefix):
     saved_paths = []
     for f in (files or []):
-        target = MEDIA_DIR / f"{prefix}_{f.name}"
         target.write_bytes(f.getbuffer())
         saved_paths.append(str(target))
     return saved_paths
