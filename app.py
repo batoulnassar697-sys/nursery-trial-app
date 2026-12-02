@@ -648,3 +648,11 @@ elif "Teacher" in Page or "المدرسين" in Page:
                     Save_db(_up)
                     st.session_state.db = _up
                     st.rerun()
+
+from auth_access import load_access_config, render_access_sidebar_and_admin, require_login
+_cfg = load_access_config()
+_u = require_login(_cfg)
+if not _u:
+    st.stop()
+active_class = render_access_sidebar_and_admin(_cfg, _u)
+st.caption(f"الكلاس الحالي: {active_class}")
