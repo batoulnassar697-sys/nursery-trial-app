@@ -1,0 +1,56 @@
+{
+  "classes": [
+    "Class A",
+    "Class B",
+    "Baby Class"
+  ],
+  "users": {
+    "owner": {
+      "name": "أونر / إدارة الحضانة",
+      "password_hash": "43a0d17178a9d26c9e0fe9a74b0b45e38d32f27aed887a008a54bf6e033bf7b9",
+      "role": "owner",
+      "classes": [
+        "Class A",
+        "Class B",
+        "Baby Class"
+      ],
+      "child_name": ""
+    },
+    "teacher_a1": {
+      "name": "أ/ سارة",
+      "password_hash": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+      "role": "teacher",
+      "classes": [
+        "Class A"
+      ],
+      "child_name": ""
+    },
+    "teacher_a2": {
+      "name": "أ/ منى",
+      "password_hash": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+      "role": "teacher",
+      "classes": [
+        "Class A"
+      ],
+      "child_name": ""
+    },
+    "teacher_b1": {
+      "name": "أ/ هبة",
+      "password_hash": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+      "role": "teacher",
+      "classes": [
+        "Class B"
+      ],
+      "child_name": ""
+    },
+    "parent_1": {
+      "name": "ولي أمر - عمر",
+      "password_hash": "82e3edf5f5f3a46b5f94579b61817fd9a1f356adcef5ee22da3b96ef775c4860",
+      "role": "parent",
+      "classes": [
+        "Class A"
+      ],
+      "child_name": "عمر"
+    }
+  }
+}
