@@ -167,9 +167,13 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
     st.sidebar.markdown(f"**Name:** {user_rec.get('name', username)}")
     st.sidebar.markdown(f"**Role:** {ROLE_LABELS.get(role, role)}")
 
-    if st.sidebar.button("Logout"):
-        st.session_state.pop("auth_user", None)
-        st.rerun()
+    if not st.session_state.get("_logout_rendered"):
+        st.session_state["_logout_rendered"] = True
+        if st.sidebar.button("Logout", key="auth_logout_btn"):
+            st.session_state.pop("auth_user", None)
+            st.session_state.pop("_logout_rendered", None)
+            st.rerun()
+    st.session_state["_logout_rendered"] = False
 
     if role == "owner":
         allowed_classes = config["classes"]
