@@ -16,48 +16,48 @@ DEFAULT_CONFIG = {
     "classes": ["Class A", "Class B", "Baby Class"],
     "users": {
         "owner": {
-            "name": "أونر / إدارة الحضانة",
-            "password_hash": _hash_password("owner123"),
+            "name": "Owner",
+            "password_hash": _hash_password("123"),
             "role": "owner",
             "classes": ["Class A", "Class B", "Baby Class"],
             "child_name": "",
         },
         "teacher_a1": {
-            "name": "أ/ سارة",
-            "password_hash": _hash_password("1234"),
+            "name": "Teacher A1",
+            "password_hash": _hash_password("111"),
             "role": "teacher",
             "classes": ["Class A"],
             "child_name": "",
         },
         "teacher_a2": {
-            "name": "أ/ منى",
+            "name": "Teacher A2",
             "password_hash": _hash_password("1234"),
             "role": "teacher",
             "classes": ["Class A"],
             "child_name": "",
         },
         "teacher_b1": {
-            "name": "أ/ هبة",
+            "name": "Teacher B1",
             "password_hash": _hash_password("1234"),
             "role": "teacher",
             "classes": ["Class B"],
             "child_name": "",
         },
         "parent_1": {
-            "name": "ولي أمر - عمر",
-            "password_hash": _hash_password("parent123"),
+            "name": "Parent Omar",
+            "password_hash": _hash_password("222"),
             "role": "parent",
             "classes": ["Class A"],
-            "child_name": "عمر",
+            "child_name": "Omar",
         },
     },
 }
 
 ROLE_LABELS = {
-    "owner": "أونر / إدارة الحضانة",
-    "teacher": "تيتشر",
-    "parent": "بيرنت",
-    "apply": "عايز أقدم",
+    "owner": "Owner",
+    "teacher": "Teacher",
+    "parent": "Parent",
+    "apply": "Apply",
 }
 
 
@@ -98,8 +98,8 @@ def require_login(config: dict) -> str | None:
     if "auth_user" in st.session_state and st.session_state["auth_user"] in config["users"]:
         return st.session_state["auth_user"]
 
-    st.title("أهلاً بكِ في الحضانة")
-    st.markdown("اختاري صفتك للدخول أو التقديم:")
+    st.title("Welcome to the Nursery")
+    st.markdown("Choose your role to sign in or apply:")
 
     selected_role = st.session_state.get("selected_entry_role", "teacher")
     cols = st.columns(4)
@@ -113,18 +113,18 @@ def require_login(config: dict) -> str | None:
     st.divider()
 
     if selected_role == "apply":
-        st.subheader("نموذج تقديم جديد")
+        st.subheader("New Application")
         with st.form("apply_form"):
-            applicant_type = st.selectbox("نوع التقديم", ["تيتشر", "بيرنت"])
-            full_name = st.text_input("الاسم بالكامل")
-            phone = st.text_input("رقم الهاتف / واتساب")
-            child_or_exp = st.text_input("اسم الطفل وعمره (للبيرنت) أو الكلاس/الخبرة (للتيتشر)")
-            notes = st.text_area("ملاحظات إضافية")
-            send_app = st.form_submit_button("إرسال طلب التقديم")
+            applicant_type = st.selectbox("Application Type", ["Teacher", "Parent"])
+            full_name = st.text_input("Full Name")
+            phone = st.text_input("Phone / WhatsApp")
+            child_or_exp = st.text_input("Child Name & Age (Parent) or Class / Experience (Teacher)")
+            notes = st.text_area("Notes")
+            send_app = st.form_submit_button("Submit Application")
 
         if send_app:
             if not full_name.strip() or not phone.strip():
-                st.error("يرجى إدخال الاسم ورقم الهاتف.")
+                st.error("Please enter your full name and phone number.")
             else:
                 save_application(
                     {
@@ -136,14 +136,14 @@ def require_login(config: dict) -> str | None:
                         "status": "pending",
                     }
                 )
-                st.success("تم إرسال طلبك بنجاح! ستتواصل معكِ إدارة الحضانة قريباً.")
+                st.success("Application submitted! The nursery administration will contact you soon.")
         return None
 
-    st.subheader(f"تسجيل الدخول — {ROLE_LABELS[selected_role]}")
+    st.subheader(f"Sign In — {ROLE_LABELS[selected_role]}")
     with st.form("login_form"):
-        username = st.text_input("اسم المستخدم").strip().lower()
-        password = st.text_input("كلمة المرور", type="password")
-        submitted = st.form_submit_button("دخول")
+        username = st.text_input("Username").strip().lower()
+        password = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Login")
 
     if submitted:
         user_rec = config["users"].get(username)
@@ -154,7 +154,7 @@ def require_login(config: dict) -> str | None:
             st.session_state["auth_user"] = username
             st.rerun()
         else:
-            st.error("تأكدي من اسم المستخدم وكلمة المرور ومن اختيار الصفة الصحيحة.")
+            st.error("Check your username, password, and selected role.")
 
     return None
 
@@ -164,10 +164,10 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
     raw_role = user_rec.get("role", "teacher")
     role = "owner" if raw_role in ("owner", "admin") else raw_role
 
-    st.sidebar.markdown(f"**الاسم:** {user_rec.get('name', username)}")
-    st.sidebar.markdown(f"**الصفة:** {ROLE_LABELS.get(role, role)}")
+    st.sidebar.markdown(f"**Name:** {user_rec.get('name', username)}")
+    st.sidebar.markdown(f"**Role:** {ROLE_LABELS.get(role, role)}")
 
-    if st.sidebar.button("تسجيل الخروج"):
+    if st.sidebar.button("Logout"):
         st.session_state.pop("auth_user", None)
         st.rerun()
 
@@ -177,13 +177,13 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
         allowed_classes = [c for c in user_rec.get("classes", []) if c in config["classes"]]
 
     if not allowed_classes:
-        st.warning("لا توجد كلاسات مرتبطة بحسابك حالياً. يرجى التواصل مع الإدارة.")
+        st.warning("No classes are assigned to your account yet.")
         st.stop()
 
-    selected_class = st.sidebar.selectbox("الكلاس / البيدج", allowed_classes)
+    selected_class = st.sidebar.selectbox("Class / Page", allowed_classes)
 
     if role == "owner":
-        with st.expander("إدارة الكلاسات وصلاحيات التيتشرز (الأونر)"):
+        with st.expander("Manage Classes & Teacher Access (Owner)"):
             updated = False
             for uname, udata in config["users"].items():
                 if udata.get("role") in ("owner", "admin"):
@@ -199,8 +199,8 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                     udata["classes"] = chosen
                     updated = True
 
-            new_class = st.text_input("إضافة كلاس جديد", key="new_class_input").strip()
-            if st.button("حفظ الصلاحيات", key="save_perms_btn"):
+            new_class = st.text_input("Add New Class", key="new_class_input").strip()
+            if st.button("Save Changes", key="save_perms_btn"):
                 if new_class and new_class not in config["classes"]:
                     config["classes"].append(new_class)
                     for udata in config["users"].values():
@@ -209,15 +209,15 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                     updated = True
                 if updated:
                     save_access_config(config)
-                    st.success("تم حفظ التعديلات بنجاح.")
+                    st.success("Access settings saved.")
                     st.rerun()
 
         apps = load_applications()
         if apps:
-            with st.expander(f"طلبات التقديم الجديدة ({len(apps)})"):
+            with st.expander(f"New Applications ({len(apps)})"):
                 for app_item in apps:
                     st.write(
-                        f"- **{app_item.get('type')}**: {app_item.get('name')} | هاتف: {app_item.get('phone')} | {app_item.get('details')}"
+                        f"- **{app_item.get('type')}**: {app_item.get('name')} | Phone: {app_item.get('phone')} | {app_item.get('details')}"
                     )
 
     return {
