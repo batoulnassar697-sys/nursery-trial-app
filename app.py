@@ -15,7 +15,15 @@ if "sw_registered" not in st.session_state:
 st.title("🏫 Nursery Trial App")
 BASE_DIR = Path("/home/mariam/nursery_app")
 DATA_FILE = BASE_DIR / "data.json"
-MEDIA_DIR = BASE_DIR / "media"
+import tempfile
+BASE_DIR = pathlib.Path(__file__).resolve().parent
+try:
+    _d = BASE_DIR / "media"
+    _d.mkdir(parents=True, exist_ok=True)
+except Exception:
+    _d = pathlib.Path(tempfile.gettempdir()) / "nursery_media"
+    _d.mkdir(parents=True, exist_ok=True)
+MEDIA_DIR = _d
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
 def Save_uploads(files, prefix):
