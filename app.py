@@ -1,3 +1,4 @@
+import pathlib
 import tempfile
 from pathlib import Path as _P
 try:
