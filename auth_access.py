@@ -9,49 +9,51 @@ APPS_FILE = BASE_DIR / "applications.json"
 
 
 def _hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+    return hashlib.sha256((password or "").strip().encode("utf-8")).hexdigest()
 
 
-DEFAULT_CONFIG = {
-    "classes": ["Class A", "Class B", "Baby Class"],
-    "users": {
-        "owner": {
-            "name": "Owner",
-            "password_hash": _hash_password("123"),
-            "role": "owner",
-            "classes": ["Class A", "Class B", "Baby Class"],
-            "child_name": "",
+def _build_default_config() -> dict:
+    return {
+        "classes": ["Class A", "Class B", "Baby Class"],
+        "users": {
+            "owner": {
+                "name": "Owner",
+                "password_hash": _hash_password("123"),
+                "role": "owner",
+                "classes": ["Class A", "Class B", "Baby Class"],
+                "child_name": "",
+            },
+            "teacher_a1": {
+                "name": "Teacher A1",
+                "password_hash": _hash_password("111"),
+                "role": "teacher",
+                "classes": ["Class A"],
+                "child_name": "",
+            },
+            "teacher_a2": {
+                "name": "Teacher A2",
+                "password_hash": _hash_password("1234"),
+                "role": "teacher",
+                "classes": ["Class A"],
+                "child_name": "",
+            },
+            "teacher_b1": {
+                "name": "Teacher B1",
+                "password_hash": _hash_password("1234"),
+                "role": "teacher",
+                "classes": ["Class B"],
+                "child_name": "",
+            },
+            "parent_1": {
+                "name": "Parent Omar",
+                "password_hash": _hash_password("222"),
+                "role": "parent",
+                "classes": ["Class A"],
+                "child_name": "Omar",
+            },
         },
-        "teacher_a1": {
-            "name": "Teacher A1",
-            "password_hash": _hash_password("111"),
-            "role": "teacher",
-            "classes": ["Class A"],
-            "child_name": "",
-        },
-        "teacher_a2": {
-            "name": "Teacher A2",
-            "password_hash": _hash_password("1234"),
-            "role": "teacher",
-            "classes": ["Class A"],
-            "child_name": "",
-        },
-        "teacher_b1": {
-            "name": "Teacher B1",
-            "password_hash": _hash_password("1234"),
-            "role": "teacher",
-            "classes": ["Class B"],
-            "child_name": "",
-        },
-        "parent_1": {
-            "name": "Parent Omar",
-            "password_hash": _hash_password("222"),
-            "role": "parent",
-            "classes": ["Class A"],
-            "child_name": "Omar",
-        },
-    },
-}
+    }
+
 
 ROLE_LABELS = {
     "owner": "Owner",
@@ -62,15 +64,16 @@ ROLE_LABELS = {
 
 
 def load_access_config() -> dict:
+    default_cfg = _build_default_config()
     if ACCESS_FILE.exists():
         try:
             data = json.loads(ACCESS_FILE.read_text(encoding="utf-8"))
-            if "users" in data and "classes" in data:
+            if isinstance(data, dict) and "users" in data and "classes" in data:
                 return data
         except Exception:
             pass
-    ACCESS_FILE.write_text(json.dumps(DEFAULT_CONFIG, ensure_ascii=False, indent=2), encoding="utf-8")
-    return DEFAULT_CONFIG
+    ACCESS_FILE.write_text(json.dumps(default_cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    return default_cfg
 
 
 def save_access_config(config: dict) -> None:
@@ -94,14 +97,33 @@ def save_application(entry: dict) -> None:
     APPS_FILE.write_text(json.dumps(apps, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _verify_credentials(config: dict, username: str, password: str, selected_role: str) -> tuple[bool, str]:
+    uname = (username or "").strip().lower()
+    user_rec = config.get("users", {}).get(uname)
+    if not user_rec:
+        return False, "Username not found."
+
+    if user_rec.get("password_hash") != _hash_password(password):
+        return False, "Incorrect password."
+
+    raw_role = user_rec.get("role", "teacher")
+    actual_role = "owner" if raw_role in ("owner", "admin") else raw_role
+    expected_role = "owner" if selected_role == "owner" else selected_role
+
+    if actual_role != expected_role:
+        return False, f"This account belongs to '{actual_role}', not '{expected_role}'."
+
+    return True, ""
+
+
 def require_login(config: dict) -> str | None:
-    if "auth_user" in st.session_state and st.session_state["auth_user"] in config["users"]:
+    if "auth_user" in st.session_state and st.session_state["auth_user"] in config.get("users", {}):
         return st.session_state["auth_user"]
 
     st.title("Welcome to the Nursery")
     st.markdown("Choose your role to sign in or apply:")
 
-    selected_role = st.session_state.get("selected_entry_role", "teacher")
+    selected_role = st.session_state.get("selected_entry_role", "owner")
     cols = st.columns(4)
     role_order = ["owner", "teacher", "parent", "apply"]
     for idx, r_key in enumerate(role_order):
@@ -141,20 +163,17 @@ def require_login(config: dict) -> str | None:
 
     st.subheader(f"Sign In — {ROLE_LABELS[selected_role]}")
     with st.form("login_form"):
-        username = st.text_input("Username").strip().lower()
+        username = st.text_input("Username")
         password = st.text_input("Password", type="password")
         submitted = st.form_submit_button("Login")
 
     if submitted:
-        user_rec = config["users"].get(username)
-        expected_role = "owner" if selected_role == "owner" else selected_role
-        actual_role = "owner" if (user_rec and user_rec.get("role") in ("owner", "admin")) else (user_rec.get("role") if user_rec else "")
-
-        if user_rec and user_rec.get("password_hash") == _hash_password(password) and actual_role == expected_role:
-            st.session_state["auth_user"] = username
+        ok, err_msg = _verify_credentials(config, username, password, selected_role)
+        if ok:
+            st.session_state["auth_user"] = username.strip().lower()
             st.rerun()
         else:
-            st.error("Check your username, password, and selected role.")
+            st.error(err_msg)
 
     return None
 
