@@ -20,6 +20,9 @@ _cfg = load_access_config()
 _u = require_login(_cfg)
 if not _u:
     st.stop()
+session_info = render_access_sidebar_and_admin(_cfg, _u)
+active_class = session_info["class_name"]
+_role = session_info.get("role", "teacher")
 
 st.markdown("<link rel=\"manifest\" href=\"manifest.json\"><meta name=\"theme-color\" content=\"#ff4b4b\">", unsafe_allow_html=True)
 if "sw_registered" not in st.session_state:
@@ -56,9 +59,13 @@ def Load_db():
 def Save_db(db):
     try:
         DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+        DATA_FILE.write_text(json.dumps(db, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception:
-        pass
-    DATA_FILE.write_text(json.dumps(db, ensure_ascii=False, indent=2), encoding="utf-8")
+        try:
+            fallback = pathlib.Path(tempfile.gettempdir()) / "nursery_data.json"
+            fallback.write_text(json.dumps(db, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
 
 def Init_state():
     if "db" not in st.session_state:

@@ -95,19 +95,19 @@ def require_login(config: dict) -> str | None:
             })
             st.success("Application received! The nursery will contact you soon.")
 
-    with st.sidebar:
-        st.subheader("Staff / Parent Login")
-        with st.form("login_form"):
-            u = st.text_input("Username")
-            p = st.text_input("Password", type="password")
-            ok_btn = st.form_submit_button("Login")
-        if ok_btn:
-            ok, err = _verify_credentials(config, u, p)
-            if ok:
-                st.session_state["auth_user"] = u.strip().lower()
-                st.rerun()
-            else:
-                st.error(err)
+    st.divider()
+    st.subheader("Staff / Parent Login")
+    with st.form("login_form"):
+        u = st.text_input("Username")
+        p = st.text_input("Password", type="password")
+        ok_btn = st.form_submit_button("Login")
+    if ok_btn:
+        ok, err = _verify_credentials(config, u, p)
+        if ok:
+            st.session_state["auth_user"] = u.strip().lower()
+            st.rerun()
+        else:
+            st.error(err)
 
     return None
 
