@@ -49,6 +49,7 @@ def Load_db():
     return {}
 
 def Save_db(db):
+    DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
     DATA_FILE.write_text(json.dumps(db, ensure_ascii=False, indent=2), encoding="utf-8")
 
 def Init_state():
