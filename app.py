@@ -15,6 +15,11 @@ from models import Activitylog, Bookletlog, Circletimelog, Meallog, Monthlyhighl
 
 PARENT_FOOD_NOTE = "Note: No sweets or fruits are served during breakfast; they are served in snacks after lunch."
 st.set_page_config(page_title="Nursery Trial App", layout="wide")
+from auth_access import load_access_config, render_access_sidebar_and_admin, require_login
+_cfg = load_access_config()
+_u = require_login(_cfg)
+if not _u:
+    st.stop()
 
 st.markdown("<link rel=\"manifest\" href=\"manifest.json\"><meta name=\"theme-color\" content=\"#ff4b4b\">", unsafe_allow_html=True)
 if "sw_registered" not in st.session_state:
@@ -656,11 +661,6 @@ elif "Teacher" in Page or "المدرسين" in Page:
                     st.rerun()
 
 
-from auth_access import load_access_config, render_access_sidebar_and_admin, require_login
-_cfg = load_access_config()
-_u = require_login(_cfg)
-if not _u:
-    st.stop()
 session_info = render_access_sidebar_and_admin(_cfg, _u)
 active_class = session_info["class_name"]
 st.caption(f"الكلاس الحالي: {active_class}")
