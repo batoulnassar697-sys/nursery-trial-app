@@ -87,7 +87,13 @@ def Get_child_bundle(cid):
     return st.session_state.child_reports[cid]
 
 Init_state()
-Page = st.sidebar.radio("Select Page", ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "📝 New Admission", "🆕 New Children Requests"])
+_role_pages = {
+    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "📝 New Admission", "🆕 New Children Requests"],
+    "teacher": ["👩‍🏫 Teachers Page"],
+    "parent": ["👨‍👩‍👧 Parents Page"],
+}
+_allowed_pages = _role_pages.get(_role, ["👨‍👩‍👧 Parents Page"])
+Page = st.sidebar.radio("Select Page", _allowed_pages, key="role_filtered_page_radio")
 
 if Page == "👑 Nursery Owners (Children)":
     st.subheader("Add & Manage Children")
@@ -245,7 +251,7 @@ elif Page == "👩‍🏫 Teachers Page":
             Save_db(st.session_state.db)
             st.success("Daily report, notes & media saved successfully!")
 
-elif Page == "👨‍👩‍👧 Parents Page":
+elif Page == "👨‍👩‍👧 Parents Page" and _role in ("parent", "owner"):
     fresh_db = Load_db()
     fresh_db.setdefault("children", {})
     fresh_db.setdefault("reports", {})
