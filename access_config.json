@@ -4,53 +4,5 @@
     "Class B",
     "Baby Class"
   ],
-  "users": {
-    "owner": {
-      "name": "Owner",
-      "password_hash": "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
-      "role": "owner",
-      "classes": [
-        "Class A",
-        "Class B",
-        "Baby Class"
-      ],
-      "child_name": ""
-    },
-    "teacher_a1": {
-      "name": "Teacher A1",
-      "password_hash": "f6e0a1e2ac41945a9aa7ff8a8aaa0cebc12a3bcc981a929ad5cf810a090e11ae",
-      "role": "teacher",
-      "classes": [
-        "Class A"
-      ],
-      "child_name": ""
-    },
-    "teacher_a2": {
-      "name": "Teacher A2",
-      "password_hash": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
-      "role": "teacher",
-      "classes": [
-        "Class A"
-      ],
-      "child_name": ""
-    },
-    "teacher_b1": {
-      "name": "Teacher B1",
-      "password_hash": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
-      "role": "teacher",
-      "classes": [
-        "Class B"
-      ],
-      "child_name": ""
-    },
-    "parent_1": {
-      "name": "Parent Omar",
-      "password_hash": "9b871512327c09ce91dd649b3f96a63b7408ef267c8cc5710114e629730cb61f",
-      "role": "parent",
-      "classes": [
-        "Class A"
-      ],
-      "child_name": "Omar"
-    }
-  }
+  "users": {}
 }
