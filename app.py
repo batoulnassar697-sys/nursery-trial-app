@@ -263,12 +263,44 @@ elif Page == "👨‍👩‍👧 Parents Page" and _role in ("parent", "owner"):
     if not children:
         st.info("No children registered yet.")
     else:
-        cids = list(children.keys())
-        sel_cid = st.selectbox(
-            "Select Your Child",
-            cids,
-            format_func=lambda k: f"{children[k]['name']} ({children[k].get('group', '')})"
-        )
+        typed_name = st.text_input(
+            "Enter Your Child's Name",
+            placeholder="Type the child's full name"
+        ).strip()
+
+        sel_cid = None
+        if typed_name:
+            q = typed_name.casefold()
+            exact_matches = [
+                cid for cid, info in children.items()
+                if str(info.get("name", "")).strip().casefold() == q
+            ]
+            partial_matches = [
+                cid for cid, info in children.items()
+                if q in str(info.get("name", "")).strip().casefold()
+            ]
+            if len(exact_matches) == 1:
+                sel_cid = exact_matches[0]
+            elif len(exact_matches) > 1:
+                sel_cid = st.selectbox(
+                    "Multiple exact matches found — choose one",
+                    exact_matches,
+                    format_func=lambda k: f"{children[k].get('name', '')} ({children[k].get('group', '')})"
+                )
+            elif len(partial_matches) == 1:
+                sel_cid = partial_matches[0]
+            elif len(partial_matches) > 1:
+                sel_cid = st.selectbox(
+                    "Multiple matching names found — choose one",
+                    partial_matches,
+                    format_func=lambda k: f"{children[k].get('name', '')} ({children[k].get('group', '')})"
+                )
+            else:
+                st.warning("No child found with that name. Please check the spelling.")
+        else:
+            st.info("Please enter your child's name above to view their report.")
+
+    if sel_cid:
         picked = st.date_input("Select Report Date")
         rdate = picked.strftime("%Y-%m-%d")
         st.info(PARENT_FOOD_NOTE)
@@ -326,356 +358,356 @@ elif Page == "👨‍👩‍👧 Parents Page" and _role in ("parent", "owner"):
         else:
             st.info("No report recorded for this child on the selected date yet.")
 
-    st.divider()
-    st.subheader("💬 Messages with Teachers & Nursery Management")
-    c_t1, c_t2 = st.columns(2)
-    with c_t1:
-        msg_to = st.selectbox("Send Message To", ["Teachers", "Nursery Management"], key="msg_to_sel")
-        default_child_name = children[sel_cid]["name"] if children else ""
-        msg_child = st.text_input("Child Name (Optional)", value=default_child_name, key="msg_child_in")
-    with c_t2:
-        msg_body = st.text_area("Your Message", placeholder="Write your question or note for teachers or nursery management...", key="msg_body_txt")
-    if st.button("Send Message", key="send_msg_btn") and msg_body.strip():
-        fresh_db["messages"].append({
-            "to": "Nursery Management",
-            "requested_for": msg_to,
-            "child": msg_child.strip(),
-            "body": msg_body.strip(),
-            "forwarded_to_teachers": False
-        })
-        Save_db(fresh_db)
-        st.session_state.db = fresh_db
-        st.success("Message sent to Nursery Management first!")
-    for m in reversed(fresh_db.get("messages", [])):
-        ch_lbl = f" ({m['child']})" if m.get("child") else ""
-        st.write(f"- **Sent{ch_lbl}:** {m['body']}")
-        if m.get("reply"):
-            st.success(f"Nursery Reply: {m['reply']}")
-
-
-if "Admission" in Page or "التقديم" in Page or "تسجيل" in Page:
-    st.header("📝 New Child Admission Application")
-    st.info("📞 Applications are reviewed during working days from **9:00 AM to 4:00 PM**. Please complete all required fields below.")
-
-    _adm_db = Load_db()
-    _adm_db.setdefault("admissions", [])
-    Path("uploads/admissions").mkdir(parents=True, exist_ok=True)
-
-    with st.form("new_admission_form", clear_on_submit=False):
-        st.subheader("1️⃣ Child & Parent Information (Required)")
-        c1, c2 = st.columns(2)
-        with c1:
-            child_full_name = st.text_input("Child Full Name *", placeholder="Enter child's full name")
-            child_age = st.text_input("Child Age *", placeholder="e.g., 2 years and 4 months")
-            address_area = st.text_input("Home Address / Area *", placeholder="Neighborhood, street, building")
-        with c2:
-            phone_number = st.text_input("Phone Number *", placeholder="e.g., 010xxxxxxxx")
-            bus_needed = st.selectbox("Bus Service Needed? *", ["No", "Yes - One Way", "Yes - Round Trip"])
-            pickup_time = st.text_input("Preferred Pick-up Time from Nursery *", placeholder="e.g., 2:00 PM - 2:30 PM")
-
-        st.subheader("2️⃣ Required Documents (Photos / Scans)")
-        st.caption("Upload clear photos or scans of the required documents below.")
-        d1, d2 = st.columns(2)
-        with d1:
-            birth_cert_files = st.file_uploader(
-                "Child Birth Certificate *",
-                type=["png", "jpg", "jpeg", "webp", "pdf"],
-                accept_multiple_files=True,
-                key="adm_birth_cert"
-            )
-            father_id_files = st.file_uploader(
-                "Father National ID Photo *",
-                type=["png", "jpg", "jpeg", "webp", "pdf"],
-                accept_multiple_files=True,
-                key="adm_father_id"
-            )
-        with d2:
-            mother_id_files = st.file_uploader(
-                "Mother National ID Photo *",
-                type=["png", "jpg", "jpeg", "webp", "pdf"],
-                accept_multiple_files=True,
-                key="adm_mother_id"
-            )
-            death_cert_files = st.file_uploader(
-                "Death Certificate (If Father or Mother is Deceased)",
-                type=["png", "jpg", "jpeg", "webp", "pdf"],
-                accept_multiple_files=True,
-                key="adm_death_cert"
-            )
-
-        notes_adm = st.text_area("Additional Notes (Optional)", placeholder="Any allergies, medical notes, or extra details...")
-        submitted_adm = st.form_submit_button("✅ Submit Admission Request")
-
-        if submitted_adm:
-            missing = []
-            if not child_full_name.strip():
-                missing.append("Child Full Name")
-            if not child_age.strip():
-                missing.append("Child Age")
-            if not address_area.strip():
-                missing.append("Home Address / Area")
-            if not phone_number.strip():
-                missing.append("Phone Number")
-            if not pickup_time.strip():
-                missing.append("Preferred Pick-up Time")
-            if not birth_cert_files:
-                missing.append("Child Birth Certificate")
-            if not father_id_files:
-                missing.append("Father National ID Photo")
-            if not mother_id_files:
-                missing.append("Mother National ID Photo")
-
-            if missing:
-                st.error("Please complete all required fields before submitting: " + ", ".join(missing))
-            else:
-                def _save_adm_uploads(up_list, prefix):
-                    saved_paths = []
-                    for idx_f, uf in enumerate(up_list):
-                        safe_child = re.sub(r'[^A-Za-z0-9_-]+', '_', child_full_name.strip())
-                        out_p = Path("uploads/admissions") / f"{safe_child}_{prefix}_{idx_f}_{uf.name}"
-                        out_p.write_bytes(uf.getbuffer())
-                        saved_paths.append(str(out_p))
-                    return saved_paths
-
-                record = {
-                    "child_name": child_full_name.strip(),
-                    "age": child_age.strip(),
-                    "address": address_area.strip(),
-                    "bus_needed": bus_needed,
-                    "pickup_time": pickup_time.strip(),
-                    "phone": phone_number.strip(),
-                    "notes": notes_adm.strip(),
-                    "birth_cert": _save_adm_uploads(birth_cert_files, "birth"),
-                    "father_id": _save_adm_uploads(father_id_files, "father_id"),
-                    "mother_id": _save_adm_uploads(mother_id_files, "mother_id"),
-                    "death_cert": _save_adm_uploads(death_cert_files, "death_cert") if death_cert_files else [],
-                    "status": "Pending Contact (Working Days 9 AM - 4 PM)"
-                }
-
-                _latest_adm = Load_db()
-                _latest_adm.setdefault("admissions", [])
-                _latest_adm["admissions"].append(record)
-                Save_db(_latest_adm)
-                st.session_state.db = _latest_adm
-                st.success(
-                    f"🎉 Application received for **{child_full_name.strip()}**! "
-                    f"We will contact **{phone_number.strip()}** during working days from **9:00 AM to 4:00 PM**."
-                )
-
-
-
-if "New Children Requests" in Page or "الاطفال الجداد" in Page:
-    st.header("🆕 New Children Admission Requests")
-    st.caption("All submitted applications from new parents appear here with uploaded documents and contact details.")
-
-    _req_db = Load_db()
-    _req_db.setdefault("admissions", [])
-    _req_db.setdefault("children", {})
-    _adm_list = _req_db["admissions"]
-
-    if not _adm_list:
-        st.info("No new child admission requests yet.")
-    else:
-        for _a_idx in range(len(_adm_list) - 1, -1, -1):
-            _a = _adm_list[_a_idx]
-            _status_now = _a.get("status", "Pending Contact (Working Days 9 AM - 4 PM)")
-            with st.container(border=True):
-                st.markdown(f"### 👶 {_a.get('child_name', 'Unnamed Child')} — *{_status_now}*")
-                col_i1, col_i2 = st.columns(2)
-                with col_i1:
-                    st.write(f"- **Age:** {_a.get('age', '')}")
-                    st.write(f"- **Phone Number:** {_a.get('phone', '')}")
-                    st.write(f"- **Home Address:** {_a.get('address', '')}")
-                with col_i2:
-                    st.write(f"- **Bus Needed:** {_a.get('bus_needed', '')}")
-                    st.write(f"- **Pick-up Time:** {_a.get('pickup_time', '')}")
-                    st.write("- **Contact Hours:** Working days, 9:00 AM - 4:00 PM")
-
-                if _a.get("notes"):
-                    st.write(f"- **Parent Notes:** {_a.get('notes')}")
-
-                st.markdown("**📎 Uploaded Documents:**")
-                doc_cols = st.columns(4)
-                doc_specs = [
-                    ("birth_cert", "Birth Certificate"),
-                    ("father_id", "Father ID"),
-                    ("mother_id", "Mother ID"),
-                    ("death_cert", "Death Certificate"),
-                ]
-                for d_i, (_doc_key, _doc_lbl) in enumerate(doc_specs):
-                    with doc_cols[d_i]:
-                        st.markdown(f"**{_doc_lbl}**")
-                        files_for_doc = _a.get(_doc_key, [])
-                        if not files_for_doc:
-                            st.caption("Not provided")
-                        for _fp in files_for_doc:
-                            if Path(_fp).exists():
-                                if _fp.lower().endswith(".pdf"):
-                                    with open(_fp, "rb") as _fpdf:
-                                        st.download_button(
-                                            f"📄 Download {Path(_fp).name}",
-                                            data=_fpdf.read(),
-                                            file_name=Path(_fp).name,
-                                            key=f"dl_{d_i}_{_a_idx}_{Path(_fp).name}"
-                                        )
-                                else:
-                                    st.image(_fp, caption=Path(_fp).name)
-
-                st.divider()
-                act1, act2, act3 = st.columns(3)
-                with act1:
-                    if st.button("📞 Mark as Contacted", key=f"contacted_btn_{_a_idx}"):
-                        _up = Load_db()
-                        _up["admissions"][_a_idx]["status"] = "✅ Contacted by Nursery"
-                        Save_db(_up)
-                        st.session_state.db = _up
-                        st.rerun()
-                with act2:
-                    if session_info.get("role") == "owner":
-                        _enroll_cls = st.selectbox("Assign Class", _cfg.get("classes", ["Class A"]), key=f"enroll_cls_511")
-                        if st.button("🎓 Enroll Child into Nursery", key=f"enroll_btn_{_a_idx}"):
-                            _up = Load_db()
-                            _up.setdefault("children", {})
-                            _new_cid = f"child_{len(_up['children']) + 1}_{_a_idx}"
-                            _up["children"][_new_cid] = {
-                                "name": _a.get("child_name", "New Child"),
-                                "age": _a.get("age", ""),
-                                "group": _enroll_cls,
-                                "bottle_colors": [],
-                                "lunchbox_colors": []
-                            }
-                            _up["admissions"][_a_idx]["status"] = "🎓 Enrolled in Nursery"
-                            Save_db(_up)
-                            st.session_state.db = _up
-                            st.success(f"{_a.get('child_name', 'Child')} added to active nursery children!")
-                            st.rerun()
-                with act3:
-                    if st.button("🗑️ Delete Request", key=f"del_adm_btn_{_a_idx}"):
-                        _up = Load_db()
-                        _up["admissions"].pop(_a_idx)
-                        Save_db(_up)
-                        st.session_state.db = _up
-                        st.rerun()
-
-st.divider()
-_msg_db = Load_db()
-_msg_db.setdefault("messages", [])
-_msg_db.setdefault("children", {})
-
-if "Parent" in Page or "ولي" in Page or "أولياء" in Page:
-    st.subheader("💬 Send Message to Nursery Management")
-    _ch_names = [v.get("name", "") for v in _msg_db["children"].values() if v.get("name")]
-    with st.form("parent_msg_form", clear_on_submit=True):
-        c1, c2 = st.columns(2)
-        with c1:
-            _req_for = st.selectbox("Intended For (Routed via Management)", ["Nursery Management", "Teachers"])
-        with c2:
-            _child_sel = st.selectbox("Child Name", _ch_names) if _ch_names else st.text_input("Child Name")
-        _body_txt = st.text_area("Message", placeholder="Write your message here...")
-        _submitted = st.form_submit_button("📩 Send Message")
-        if _submitted:
-            if _body_txt.strip():
-                _latest = Load_db()
-                _latest.setdefault("messages", [])
-                _latest["messages"].append({
+        st.divider()
+        st.subheader("💬 Messages with Teachers & Nursery Management")
+        c_t1, c_t2 = st.columns(2)
+        with c_t1:
+            msg_to = st.selectbox("Send Message To", ["Teachers", "Nursery Management"], key="msg_to_sel")
+            default_child_name = children[sel_cid]["name"] if children else ""
+            msg_child = st.text_input("Child Name (Optional)", value=default_child_name, key="msg_child_in")
+            with c_t2:
+                msg_body = st.text_area("Your Message", placeholder="Write your question or note for teachers or nursery management...", key="msg_body_txt")
+                if st.button("Send Message", key="send_msg_btn") and msg_body.strip():
+                    fresh_db["messages"].append({
                     "to": "Nursery Management",
-                    "requested_for": _req_for,
-                    "child": str(_child_sel).strip(),
-                    "body": _body_txt.strip(),
-                    "forwarded_to_teachers": False,
-                    "reply": "",
-                    "teacher_reply": ""
-                })
-                Save_db(_latest)
-                st.session_state.db = _latest
-                st.success("✅ Message sent to Nursery Management!")
-                st.rerun()
-            else:
-                st.warning("Please write a message first.")
+                    "requested_for": msg_to,
+                    "child": msg_child.strip(),
+                    "body": msg_body.strip(),
+                    "forwarded_to_teachers": False
+                    })
+                    Save_db(fresh_db)
+                    st.session_state.db = fresh_db
+                    st.success("Message sent to Nursery Management first!")
+                    for m in reversed(fresh_db.get("messages", [])):
+                        ch_lbl = f" ({m['child']})" if m.get("child") else ""
+                        st.write(f"- **Sent{ch_lbl}:** {m['body']}")
+                        if m.get("reply"):
+                            st.success(f"Nursery Reply: {m['reply']}")
 
-    st.markdown("**📜 Sent Messages & Replies**")
-    _curr_msgs = Load_db().get("messages", [])
-    if not _curr_msgs:
-        st.caption("No messages sent yet.")
-    else:
-        for _m in reversed(_curr_msgs):
-            _ch_tag = f" ({_m['child']})" if _m.get("child") else ""
-            _status = "Forwarded to Teachers" if _m.get("forwarded_to_teachers") else "Received by Management"
-            with st.container(border=True):
-                st.markdown(f"**Message{_ch_tag}** — *{_status}*")
-                st.write(_m.get("body", ""))
-                if _m.get("reply"):
-                    st.success(f"Nursery Reply: {_m['reply']}")
-                if _m.get("teacher_reply"):
-                    st.info(f"Teacher Note: {_m['teacher_reply']}")
-                if _m.get("teacher_reply"):
-                    st.info(f"Teacher Reply: {_m['teacher_reply']}")
 
-elif "Owner" in Page or "Management" in Page or "أصحاب" in Page or "الإدارة" in Page:
-    st.subheader("📥 Nursery Management Inbox")
-    _all_m = _msg_db["messages"]
-    if not _all_m:
-        st.info("No messages received by Nursery Management yet.")
-    else:
-        for _idx in range(len(_all_m) - 1, -1, -1):
-            _m = _all_m[_idx]
-            _ch_tag = f" [{_m['child']}]" if _m.get("child") else ""
-            _fwd_tag = " | ✅ Forwarded to Teachers" if _m.get("forwarded_to_teachers") else ""
-            with st.container(border=True):
-                st.markdown(f"**Parent Message{_ch_tag}**{_fwd_tag}")
-                st.write(_m.get("body", ""))
-                if _m.get("reply"):
-                    st.caption(f"Current Reply to Parent: {_m['reply']}")
-                if _m.get("teacher_reply"):
-                    st.info(f"Teacher Reply: {_m['teacher_reply']}")
+                            if "Admission" in Page or "التقديم" in Page or "تسجيل" in Page:
+                                st.header("📝 New Child Admission Application")
+                                st.info("📞 Applications are reviewed during working days from **9:00 AM to 4:00 PM**. Please complete all required fields below.")
 
-                if not _m.get("forwarded_to_teachers"):
-                    if st.button("➡️ Forward to Teachers", key=f"single_fwd_{_idx}"):
-                        _up = Load_db()
-                        _up["messages"][_idx]["forwarded_to_teachers"] = True
-                        Save_db(_up)
-                        st.session_state.db = _up
-                        st.rerun()
+                                _adm_db = Load_db()
+                                _adm_db.setdefault("admissions", [])
+                                Path("uploads/admissions").mkdir(parents=True, exist_ok=True)
 
-                _rep_txt = st.text_input(
-                    "Reply to Parent",
-                    value=_m.get("reply", ""),
-                    placeholder="Write nursery reply to parent...",
-                    key=f"parent_reply_in_{_idx}"
-                )
-                if st.button("💬 Send Reply to Parent", key=f"parent_reply_btn_{_idx}"):
+                                with st.form("new_admission_form", clear_on_submit=False):
+                                    st.subheader("1️⃣ Child & Parent Information (Required)")
+                                    c1, c2 = st.columns(2)
+                                    with c1:
+                                        child_full_name = st.text_input("Child Full Name *", placeholder="Enter child's full name")
+                                        child_age = st.text_input("Child Age *", placeholder="e.g., 2 years and 4 months")
+                                        address_area = st.text_input("Home Address / Area *", placeholder="Neighborhood, street, building")
+                                        with c2:
+                                            phone_number = st.text_input("Phone Number *", placeholder="e.g., 010xxxxxxxx")
+                                            bus_needed = st.selectbox("Bus Service Needed? *", ["No", "Yes - One Way", "Yes - Round Trip"])
+                                            pickup_time = st.text_input("Preferred Pick-up Time from Nursery *", placeholder="e.g., 2:00 PM - 2:30 PM")
+
+                                            st.subheader("2️⃣ Required Documents (Photos / Scans)")
+                                            st.caption("Upload clear photos or scans of the required documents below.")
+                                            d1, d2 = st.columns(2)
+                                            with d1:
+                                                birth_cert_files = st.file_uploader(
+                                                "Child Birth Certificate *",
+                                                type=["png", "jpg", "jpeg", "webp", "pdf"],
+                                                accept_multiple_files=True,
+                                                key="adm_birth_cert"
+                                                )
+                                                father_id_files = st.file_uploader(
+                                                "Father National ID Photo *",
+                                                type=["png", "jpg", "jpeg", "webp", "pdf"],
+                                                accept_multiple_files=True,
+                                                key="adm_father_id"
+                                                )
+                                                with d2:
+                                                    mother_id_files = st.file_uploader(
+                                                    "Mother National ID Photo *",
+                                                    type=["png", "jpg", "jpeg", "webp", "pdf"],
+                                                    accept_multiple_files=True,
+                                                    key="adm_mother_id"
+                                                    )
+                                                    death_cert_files = st.file_uploader(
+                                                    "Death Certificate (If Father or Mother is Deceased)",
+                                                    type=["png", "jpg", "jpeg", "webp", "pdf"],
+                                                    accept_multiple_files=True,
+                                                    key="adm_death_cert"
+                                                    )
+
+                                                    notes_adm = st.text_area("Additional Notes (Optional)", placeholder="Any allergies, medical notes, or extra details...")
+                                                    submitted_adm = st.form_submit_button("✅ Submit Admission Request")
+
+                                                    if submitted_adm:
+                                                        missing = []
+                                                        if not child_full_name.strip():
+                                                            missing.append("Child Full Name")
+                                                            if not child_age.strip():
+                                                                missing.append("Child Age")
+                                                                if not address_area.strip():
+                                                                    missing.append("Home Address / Area")
+                                                                    if not phone_number.strip():
+                                                                        missing.append("Phone Number")
+                                                                        if not pickup_time.strip():
+                                                                            missing.append("Preferred Pick-up Time")
+                                                                            if not birth_cert_files:
+                                                                                missing.append("Child Birth Certificate")
+                                                                                if not father_id_files:
+                                                                                    missing.append("Father National ID Photo")
+                                                                                    if not mother_id_files:
+                                                                                        missing.append("Mother National ID Photo")
+
+                                                                                        if missing:
+                                                                                            st.error("Please complete all required fields before submitting: " + ", ".join(missing))
+                                                                                        else:
+                                                                                            def _save_adm_uploads(up_list, prefix):
+                                                                                                saved_paths = []
+                                                                                                for idx_f, uf in enumerate(up_list):
+                                                                                                    safe_child = re.sub(r'[^A-Za-z0-9_-]+', '_', child_full_name.strip())
+                                                                                                    out_p = Path("uploads/admissions") / f"{safe_child}_{prefix}_{idx_f}_{uf.name}"
+                                                                                                    out_p.write_bytes(uf.getbuffer())
+                                                                                                    saved_paths.append(str(out_p))
+                                                                                                    return saved_paths
+
+                                                                                                    record = {
+                                                                                                    "child_name": child_full_name.strip(),
+                                                                                                    "age": child_age.strip(),
+                                                                                                    "address": address_area.strip(),
+                                                                                                    "bus_needed": bus_needed,
+                                                                                                    "pickup_time": pickup_time.strip(),
+                                                                                                    "phone": phone_number.strip(),
+                                                                                                    "notes": notes_adm.strip(),
+                                                                                                    "birth_cert": _save_adm_uploads(birth_cert_files, "birth"),
+                                                                                                    "father_id": _save_adm_uploads(father_id_files, "father_id"),
+                                                                                                    "mother_id": _save_adm_uploads(mother_id_files, "mother_id"),
+                                                                                                    "death_cert": _save_adm_uploads(death_cert_files, "death_cert") if death_cert_files else [],
+                                                                                                    "status": "Pending Contact (Working Days 9 AM - 4 PM)"
+                                                                                                    }
+
+                                                                                                    _latest_adm = Load_db()
+                                                                                                    _latest_adm.setdefault("admissions", [])
+                                                                                                    _latest_adm["admissions"].append(record)
+                                                                                                    Save_db(_latest_adm)
+                                                                                                    st.session_state.db = _latest_adm
+                                                                                                    st.success(
+                                                                                                    f"🎉 Application received for **{child_full_name.strip()}**! "
+                                                                                                    f"We will contact **{phone_number.strip()}** during working days from **9:00 AM to 4:00 PM**."
+                                                                                                    )
+
+
+
+                                                                                                    if "New Children Requests" in Page or "الاطفال الجداد" in Page:
+                                                                                                        st.header("🆕 New Children Admission Requests")
+                                                                                                        st.caption("All submitted applications from new parents appear here with uploaded documents and contact details.")
+
+                                                                                                        _req_db = Load_db()
+                                                                                                        _req_db.setdefault("admissions", [])
+                                                                                                        _req_db.setdefault("children", {})
+                                                                                                        _adm_list = _req_db["admissions"]
+
+                                                                                                        if not _adm_list:
+                                                                                                            st.info("No new child admission requests yet.")
+                                                                                                        else:
+                                                                                                            for _a_idx in range(len(_adm_list) - 1, -1, -1):
+                                                                                                                _a = _adm_list[_a_idx]
+                                                                                                                _status_now = _a.get("status", "Pending Contact (Working Days 9 AM - 4 PM)")
+                                                                                                                with st.container(border=True):
+                                                                                                                    st.markdown(f"### 👶 {_a.get('child_name', 'Unnamed Child')} — *{_status_now}*")
+                                                                                                                    col_i1, col_i2 = st.columns(2)
+                                                                                                                    with col_i1:
+                                                                                                                        st.write(f"- **Age:** {_a.get('age', '')}")
+                                                                                                                        st.write(f"- **Phone Number:** {_a.get('phone', '')}")
+                                                                                                                        st.write(f"- **Home Address:** {_a.get('address', '')}")
+                                                                                                                        with col_i2:
+                                                                                                                            st.write(f"- **Bus Needed:** {_a.get('bus_needed', '')}")
+                                                                                                                            st.write(f"- **Pick-up Time:** {_a.get('pickup_time', '')}")
+                                                                                                                            st.write("- **Contact Hours:** Working days, 9:00 AM - 4:00 PM")
+
+                                                                                                                            if _a.get("notes"):
+                                                                                                                                st.write(f"- **Parent Notes:** {_a.get('notes')}")
+
+                                                                                                                                st.markdown("**📎 Uploaded Documents:**")
+                                                                                                                                doc_cols = st.columns(4)
+                                                                                                                                doc_specs = [
+                                                                                                                                ("birth_cert", "Birth Certificate"),
+                                                                                                                                ("father_id", "Father ID"),
+                                                                                                                                ("mother_id", "Mother ID"),
+                                                                                                                                ("death_cert", "Death Certificate"),
+                                                                                                                                ]
+                                                                                                                                for d_i, (_doc_key, _doc_lbl) in enumerate(doc_specs):
+                                                                                                                                    with doc_cols[d_i]:
+                                                                                                                                        st.markdown(f"**{_doc_lbl}**")
+                                                                                                                                        files_for_doc = _a.get(_doc_key, [])
+                                                                                                                                        if not files_for_doc:
+                                                                                                                                            st.caption("Not provided")
+                                                                                                                                            for _fp in files_for_doc:
+                                                                                                                                                if Path(_fp).exists():
+                                                                                                                                                    if _fp.lower().endswith(".pdf"):
+                                                                                                                                                        with open(_fp, "rb") as _fpdf:
+                                                                                                                                                            st.download_button(
+                                                                                                                                                            f"📄 Download {Path(_fp).name}",
+                                                                                                                                                            data=_fpdf.read(),
+                                                                                                                                                            file_name=Path(_fp).name,
+                                                                                                                                                            key=f"dl_{d_i}_{_a_idx}_{Path(_fp).name}"
+                                                                                                                                                            )
+                                                                                                                                                    else:
+                                                                                                                                                        st.image(_fp, caption=Path(_fp).name)
+
+                                                                                                                                                st.divider()
+                                                                                                                                                act1, act2, act3 = st.columns(3)
+            with act1:
+                if st.button("📞 Mark as Contacted", key=f"contacted_btn_{_a_idx}"):
                     _up = Load_db()
-                    _up["messages"][_idx]["reply"] = _rep_txt.strip()
+                    _up["admissions"][_a_idx]["status"] = "✅ Contacted by Nursery"
                     Save_db(_up)
                     st.session_state.db = _up
-                    st.success("Reply sent to parent!")
                     st.rerun()
+            with act2:
+                                                                                                                                                                        if session_info.get("role") == "owner":
+                                                                                                                                                                            _enroll_cls = st.selectbox("Assign Class", _cfg.get("classes", ["Class A"]), key=f"enroll_cls_511")
+                                                                                                                                                                            if st.button("🎓 Enroll Child into Nursery", key=f"enroll_btn_{_a_idx}"):
+                                                                                                                                                                                _up = Load_db()
+                                                                                                                                                                                _up.setdefault("children", {})
+                                                                                                                                                                                _new_cid = f"child_{len(_up['children']) + 1}_{_a_idx}"
+                                                                                                                                                                                _up["children"][_new_cid] = {
+                                                                                                                                                                                "name": _a.get("child_name", "New Child"),
+                                                                                                                                                                                "age": _a.get("age", ""),
+                                                                                                                                                                                "group": _enroll_cls,
+                                                                                                                                                                                "bottle_colors": [],
+                                                                                                                                                                                "lunchbox_colors": []
+                                                                                                                                                                                }
+                                                                                                                                                                                _up["admissions"][_a_idx]["status"] = "🎓 Enrolled in Nursery"
+                                                                                                                                                                                Save_db(_up)
+                                                                                                                                                                                st.session_state.db = _up
+                                                                                                                                                                                st.success(f"{_a.get('child_name', 'Child')} added to active nursery children!")
+                                                                                                                                                                                st.rerun()
+                                                                                                                                                                                with act3:
+                                                                                                                                                                                    if st.button("🗑️ Delete Request", key=f"del_adm_btn_{_a_idx}"):
+                                                                                                                                                                                        _up = Load_db()
+                                                                                                                                                                                        _up["admissions"].pop(_a_idx)
+                                                                                                                                                                                        Save_db(_up)
+                                                                                                                                                                                        st.session_state.db = _up
+                                                                                                                                                                                        st.rerun()
 
-elif "Teacher" in Page or "المدرسين" in Page:
-    st.subheader("📥 Inbox: Forwarded Messages")
-    _all_m = _msg_db["messages"]
-    _fwd_list = [(i, m) for i, m in enumerate(_all_m) if m.get("forwarded_to_teachers")]
-    if not _fwd_list:
-        st.info("No forwarded messages yet.")
-    else:
-        for _idx, _m in reversed(_fwd_list):
-            _ch_tag = f" [{_m['child']}]" if _m.get("child") else ""
-            with st.container(border=True):
-                st.markdown(f"**Forwarded Message{_ch_tag}:**")
-                st.write(_m.get("body", ""))
-                if _m.get("reply"):
-                    st.caption(f"Nursery Reply: {_m['reply']}")
-                _trep_val = st.text_input("Teacher Note", value=_m.get("teacher_reply", ""), key=f"t_note_{_idx}")
-                if st.button("💾 Save Teacher Note", key=f"t_note_btn_{_idx}"):
-                    _up = Load_db()
-                    _up["messages"][_idx]["teacher_reply"] = _trep_val.strip()
-                    Save_db(_up)
-                    st.session_state.db = _up
-                    st.rerun()
+                                                                                                                                                                                        st.divider()
+                                                                                                                                                                                        _msg_db = Load_db()
+                                                                                                                                                                                        _msg_db.setdefault("messages", [])
+                                                                                                                                                                                        _msg_db.setdefault("children", {})
+
+                                                                                                                                                                                        if "Parent" in Page or "ولي" in Page or "أولياء" in Page:
+                                                                                                                                                                                            st.subheader("💬 Send Message to Nursery Management")
+                                                                                                                                                                                            _ch_names = [v.get("name", "") for v in _msg_db["children"].values() if v.get("name")]
+                                                                                                                                                                                            with st.form("parent_msg_form", clear_on_submit=True):
+                                                                                                                                                                                                c1, c2 = st.columns(2)
+                                                                                                                                                                                                with c1:
+                                                                                                                                                                                                    _req_for = st.selectbox("Intended For (Routed via Management)", ["Nursery Management", "Teachers"])
+                                                                                                                                                                                                    with c2:
+                                                                                                                                                                                                        _child_sel = st.selectbox("Child Name", _ch_names) if _ch_names else st.text_input("Child Name")
+                                                                                                                                                                                                        _body_txt = st.text_area("Message", placeholder="Write your message here...")
+                                                                                                                                                                                                        _submitted = st.form_submit_button("📩 Send Message")
+                                                                                                                                                                                                        if _submitted:
+                                                                                                                                                                                                            if _body_txt.strip():
+                                                                                                                                                                                                                _latest = Load_db()
+                                                                                                                                                                                                                _latest.setdefault("messages", [])
+                                                                                                                                                                                                                _latest["messages"].append({
+                                                                                                                                                                                                                "to": "Nursery Management",
+                                                                                                                                                                                                                "requested_for": _req_for,
+                                                                                                                                                                                                                "child": str(_child_sel).strip(),
+                                                                                                                                                                                                                "body": _body_txt.strip(),
+                                                                                                                                                                                                                "forwarded_to_teachers": False,
+                                                                                                                                                                                                                "reply": "",
+                                                                                                                                                                                                                "teacher_reply": ""
+                                                                                                                                                                                                                })
+                                                                                                                                                                                                                Save_db(_latest)
+                                                                                                                                                                                                                st.session_state.db = _latest
+                                                                                                                                                                                                                st.success("✅ Message sent to Nursery Management!")
+                                                                                                                                                                                                                st.rerun()
+                                                                                                                                                                                                            else:
+                                                                                                                                                                                                                st.warning("Please write a message first.")
+
+                                                                                                                                                                                                                st.markdown("**📜 Sent Messages & Replies**")
+                                                                                                                                                                                                                _curr_msgs = Load_db().get("messages", [])
+                                                                                                                                                                                                                if not _curr_msgs:
+                                                                                                                                                                                                                    st.caption("No messages sent yet.")
+                                                                                                                                                                                                                else:
+                                                                                                                                                                                                                    for _m in reversed(_curr_msgs):
+                                                                                                                                                                                                                        _ch_tag = f" ({_m['child']})" if _m.get("child") else ""
+                                                                                                                                                                                                                        _status = "Forwarded to Teachers" if _m.get("forwarded_to_teachers") else "Received by Management"
+                                                                                                                                                                                                                        with st.container(border=True):
+                                                                                                                                                                                                                            st.markdown(f"**Message{_ch_tag}** — *{_status}*")
+                                                                                                                                                                                                                            st.write(_m.get("body", ""))
+                                                                                                                                                                                                                            if _m.get("reply"):
+                                                                                                                                                                                                                                st.success(f"Nursery Reply: {_m['reply']}")
+                                                                                                                                                                                                                                if _m.get("teacher_reply"):
+                                                                                                                                                                                                                                    st.info(f"Teacher Note: {_m['teacher_reply']}")
+                                                                                                                                                                                                                                    if _m.get("teacher_reply"):
+                                                                                                                                                                                                                                        st.info(f"Teacher Reply: {_m['teacher_reply']}")
+
+                                                                                                                                                                                                                                    elif "Owner" in Page or "Management" in Page or "أصحاب" in Page or "الإدارة" in Page:
+                                                                                                                                                                                                                                        st.subheader("📥 Nursery Management Inbox")
+                                                                                                                                                                                                                                        _all_m = _msg_db["messages"]
+                                                                                                                                                                                                                                        if not _all_m:
+                                                                                                                                                                                                                                            st.info("No messages received by Nursery Management yet.")
+                                                                                                                                                                                                                                        else:
+                                                                                                                                                                                                                                            for _idx in range(len(_all_m) - 1, -1, -1):
+                                                                                                                                                                                                                                                _m = _all_m[_idx]
+                                                                                                                                                                                                                                                _ch_tag = f" [{_m['child']}]" if _m.get("child") else ""
+                                                                                                                                                                                                                                                _fwd_tag = " | ✅ Forwarded to Teachers" if _m.get("forwarded_to_teachers") else ""
+                                                                                                                                                                                                                                                with st.container(border=True):
+                                                                                                                                                                                                                                                    st.markdown(f"**Parent Message{_ch_tag}**{_fwd_tag}")
+                                                                                                                                                                                                                                                    st.write(_m.get("body", ""))
+                                                                                                                                                                                                                                                    if _m.get("reply"):
+                                                                                                                                                                                                                                                        st.caption(f"Current Reply to Parent: {_m['reply']}")
+                                                                                                                                                                                                                                                        if _m.get("teacher_reply"):
+                                                                                                                                                                                                                                                            st.info(f"Teacher Reply: {_m['teacher_reply']}")
+
+                                                                                                                                                                                                                                                            if not _m.get("forwarded_to_teachers"):
+                                                                                                                                                                                                                                                                if st.button("➡️ Forward to Teachers", key=f"single_fwd_{_idx}"):
+                                                                                                                                                                                                                                                                    _up = Load_db()
+                                                                                                                                                                                                                                                                    _up["messages"][_idx]["forwarded_to_teachers"] = True
+                                                                                                                                                                                                                                                                    Save_db(_up)
+                                                                                                                                                                                                                                                                    st.session_state.db = _up
+                                                                                                                                                                                                                                                                    st.rerun()
+
+                                                                                                                                                                                                                                                                    _rep_txt = st.text_input(
+                                                                                                                                                                                                                                                                    "Reply to Parent",
+                                                                                                                                                                                                                                                                    value=_m.get("reply", ""),
+                                                                                                                                                                                                                                                                    placeholder="Write nursery reply to parent...",
+                                                                                                                                                                                                                                                                    key=f"parent_reply_in_{_idx}"
+                                                                                                                                                                                                                                                                    )
+                                                                                                                                                                                                                                                                    if st.button("💬 Send Reply to Parent", key=f"parent_reply_btn_{_idx}"):
+                                                                                                                                                                                                                                                                        _up = Load_db()
+                                                                                                                                                                                                                                                                        _up["messages"][_idx]["reply"] = _rep_txt.strip()
+                                                                                                                                                                                                                                                                        Save_db(_up)
+                                                                                                                                                                                                                                                                        st.session_state.db = _up
+                                                                                                                                                                                                                                                                        st.success("Reply sent to parent!")
+                                                                                                                                                                                                                                                                        st.rerun()
+
+                                                                                                                                                                                                                                                                    elif "Teacher" in Page or "المدرسين" in Page:
+                                                                                                                                                                                                                                                                        st.subheader("📥 Inbox: Forwarded Messages")
+                                                                                                                                                                                                                                                                        _all_m = _msg_db["messages"]
+                                                                                                                                                                                                                                                                        _fwd_list = [(i, m) for i, m in enumerate(_all_m) if m.get("forwarded_to_teachers")]
+                                                                                                                                                                                                                                                                        if not _fwd_list:
+                                                                                                                                                                                                                                                                            st.info("No forwarded messages yet.")
+                                                                                                                                                                                                                                                                        else:
+                                                                                                                                                                                                                                                                            for _idx, _m in reversed(_fwd_list):
+                                                                                                                                                                                                                                                                                _ch_tag = f" [{_m['child']}]" if _m.get("child") else ""
+                                                                                                                                                                                                                                                                                with st.container(border=True):
+                                                                                                                                                                                                                                                                                    st.markdown(f"**Forwarded Message{_ch_tag}:**")
+                                                                                                                                                                                                                                                                                    st.write(_m.get("body", ""))
+                                                                                                                                                                                                                                                                                    if _m.get("reply"):
+                                                                                                                                                                                                                                                                                        st.caption(f"Nursery Reply: {_m['reply']}")
+                                                                                                                                                                                                                                                                                        _trep_val = st.text_input("Teacher Note", value=_m.get("teacher_reply", ""), key=f"t_note_{_idx}")
+                                                                                                                                                                                                                                                                                        if st.button("💾 Save Teacher Note", key=f"t_note_btn_{_idx}"):
+                                                                                                                                                                                                                                                                                            _up = Load_db()
+                                                                                                                                                                                                                                                                                            _up["messages"][_idx]["teacher_reply"] = _trep_val.strip()
+                                                                                                                                                                                                                                                                                            Save_db(_up)
+                                                                                                                                                                                                                                                                                            st.session_state.db = _up
+                                                                                                                                                                                                                                                                                            st.rerun()
 
 
-active_class = session_info["class_name"]
-st.caption(f"الكلاس الحالي: {active_class}")
+                                                                                                                                                                                                                                                                                            active_class = session_info["class_name"]
+                                                                                                                                                                                                                                                                                            st.caption(f"الكلاس الحالي: {active_class}")
 
-st.caption(f"الصفة: {session_info['role']} | الكلاس: {active_class}")
+                                                                                                                                                                                                                                                                                            st.caption(f"الصفة: {session_info['role']} | الكلاس: {active_class}")
 
