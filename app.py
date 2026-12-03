@@ -668,7 +668,6 @@ elif "Teacher" in Page or "المدرسين" in Page:
                     st.rerun()
 
 
-session_info = render_access_sidebar_and_admin(_cfg, _u)
 active_class = session_info["class_name"]
 st.caption(f"الكلاس الحالي: {active_class}")
 
