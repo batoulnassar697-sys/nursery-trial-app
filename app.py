@@ -389,161 +389,162 @@ elif Page == "👨‍👩‍👧 Parents Page" and _role in ("parent", "owner"):
                             st.success(f"Nursery Reply: {m['reply']}")
 
 
-            with act1:
-                if st.button("📞 Mark as Contacted", key=f"contacted_btn_{_a_idx}"):
+        act1, act2, act3 = st.columns(3)
+        with act1:
+            if st.button("📞 Mark as Contacted", key=f"contacted_btn_{_a_idx}"):
+                _up = Load_db()
+                _up["admissions"][_a_idx]["status"] = "✅ Contacted by Nursery"
+                Save_db(_up)
+                st.session_state.db = _up
+                st.rerun()
+        with act2:
+            if session_info.get("role") == "owner":
+                _enroll_cls = st.selectbox("Assign Class", _cfg.get("classes", ["Class A"]), key=f"enroll_cls_511")
+                if st.button("🎓 Enroll Child into Nursery", key=f"enroll_btn_{_a_idx}"):
                     _up = Load_db()
-                    _up["admissions"][_a_idx]["status"] = "✅ Contacted by Nursery"
+                    _up.setdefault("children", {})
+                    _new_cid = f"child_{len(_up['children']) + 1}_{_a_idx}"
+                    _up["children"][_new_cid] = {
+                        "name": _a.get("child_name", "New Child"),
+                        "age": _a.get("age", ""),
+                        "group": _enroll_cls,
+                        "bottle_colors": [],
+                        "lunchbox_colors": []
+                    }
+                    _up["admissions"][_a_idx]["status"] = "🎓 Enrolled in Nursery"
                     Save_db(_up)
                     st.session_state.db = _up
+                    st.success(f"{_a.get('child_name', 'Child')} added to active nursery children!")
                     st.rerun()
-            with act2:
-                                                                                                                                                                        if session_info.get("role") == "owner":
-                                                                                                                                                                            _enroll_cls = st.selectbox("Assign Class", _cfg.get("classes", ["Class A"]), key=f"enroll_cls_511")
-                                                                                                                                                                            if st.button("🎓 Enroll Child into Nursery", key=f"enroll_btn_{_a_idx}"):
-                                                                                                                                                                                _up = Load_db()
-                                                                                                                                                                                _up.setdefault("children", {})
-                                                                                                                                                                                _new_cid = f"child_{len(_up['children']) + 1}_{_a_idx}"
-                                                                                                                                                                                _up["children"][_new_cid] = {
-                                                                                                                                                                                "name": _a.get("child_name", "New Child"),
-                                                                                                                                                                                "age": _a.get("age", ""),
-                                                                                                                                                                                "group": _enroll_cls,
-                                                                                                                                                                                "bottle_colors": [],
-                                                                                                                                                                                "lunchbox_colors": []
-                                                                                                                                                                                }
-                                                                                                                                                                                _up["admissions"][_a_idx]["status"] = "🎓 Enrolled in Nursery"
-                                                                                                                                                                                Save_db(_up)
-                                                                                                                                                                                st.session_state.db = _up
-                                                                                                                                                                                st.success(f"{_a.get('child_name', 'Child')} added to active nursery children!")
-                                                                                                                                                                                st.rerun()
-                                                                                                                                                                                with act3:
-                                                                                                                                                                                    if st.button("🗑️ Delete Request", key=f"del_adm_btn_{_a_idx}"):
-                                                                                                                                                                                        _up = Load_db()
-                                                                                                                                                                                        _up["admissions"].pop(_a_idx)
-                                                                                                                                                                                        Save_db(_up)
-                                                                                                                                                                                        st.session_state.db = _up
-                                                                                                                                                                                        st.rerun()
+        with act3:
+            if st.button("🗑️ Delete Request", key=f"del_adm_btn_{_a_idx}"):
+                _up = Load_db()
+                _up["admissions"].pop(_a_idx)
+                Save_db(_up)
+                st.session_state.db = _up
+                st.rerun()
 
-                                                                                                                                                                                        st.divider()
-                                                                                                                                                                                        _msg_db = Load_db()
-                                                                                                                                                                                        _msg_db.setdefault("messages", [])
-                                                                                                                                                                                        _msg_db.setdefault("children", {})
+                st.divider()
+                _msg_db = Load_db()
+                _msg_db.setdefault("messages", [])
+                _msg_db.setdefault("children", {})
 
-                                                                                                                                                                                        if "Parent" in Page or "ولي" in Page or "أولياء" in Page:
-                                                                                                                                                                                            st.subheader("💬 Send Message to Nursery Management")
-                                                                                                                                                                                            _ch_names = [v.get("name", "") for v in _msg_db["children"].values() if v.get("name")]
-                                                                                                                                                                                            with st.form("parent_msg_form", clear_on_submit=True):
-                                                                                                                                                                                                c1, c2 = st.columns(2)
-                                                                                                                                                                                                with c1:
-                                                                                                                                                                                                    _req_for = st.selectbox("Intended For (Routed via Management)", ["Nursery Management", "Teachers"])
-                                                                                                                                                                                                    with c2:
-                                                                                                                                                                                                        _child_sel = st.selectbox("Child Name", _ch_names) if _ch_names else st.text_input("Child Name")
-                                                                                                                                                                                                        _body_txt = st.text_area("Message", placeholder="Write your message here...")
-                                                                                                                                                                                                        _submitted = st.form_submit_button("📩 Send Message")
-                                                                                                                                                                                                        if _submitted:
-                                                                                                                                                                                                            if _body_txt.strip():
-                                                                                                                                                                                                                _latest = Load_db()
-                                                                                                                                                                                                                _latest.setdefault("messages", [])
-                                                                                                                                                                                                                _latest["messages"].append({
-                                                                                                                                                                                                                "to": "Nursery Management",
-                                                                                                                                                                                                                "requested_for": _req_for,
-                                                                                                                                                                                                                "child": str(_child_sel).strip(),
-                                                                                                                                                                                                                "body": _body_txt.strip(),
-                                                                                                                                                                                                                "forwarded_to_teachers": False,
-                                                                                                                                                                                                                "reply": "",
-                                                                                                                                                                                                                "teacher_reply": ""
-                                                                                                                                                                                                                })
-                                                                                                                                                                                                                Save_db(_latest)
-                                                                                                                                                                                                                st.session_state.db = _latest
-                                                                                                                                                                                                                st.success("✅ Message sent to Nursery Management!")
-                                                                                                                                                                                                                st.rerun()
-                                                                                                                                                                                                            else:
-                                                                                                                                                                                                                st.warning("Please write a message first.")
+                if "Parent" in Page or "ولي" in Page or "أولياء" in Page:
+                    st.subheader("💬 Send Message to Nursery Management")
+                    _ch_names = [v.get("name", "") for v in _msg_db["children"].values() if v.get("name")]
+                    with st.form("parent_msg_form", clear_on_submit=True):
+                        c1, c2 = st.columns(2)
+                        with c1:
+                            _req_for = st.selectbox("Intended For (Routed via Management)", ["Nursery Management", "Teachers"])
+                            with c2:
+                                _child_sel = st.selectbox("Child Name", _ch_names) if _ch_names else st.text_input("Child Name")
+                                _body_txt = st.text_area("Message", placeholder="Write your message here...")
+                                _submitted = st.form_submit_button("📩 Send Message")
+                                if _submitted:
+                                    if _body_txt.strip():
+                                        _latest = Load_db()
+                                        _latest.setdefault("messages", [])
+                                        _latest["messages"].append({
+                                        "to": "Nursery Management",
+                                        "requested_for": _req_for,
+                                        "child": str(_child_sel).strip(),
+                                        "body": _body_txt.strip(),
+                                        "forwarded_to_teachers": False,
+                                        "reply": "",
+                                        "teacher_reply": ""
+                                        })
+                                        Save_db(_latest)
+                                        st.session_state.db = _latest
+                                        st.success("✅ Message sent to Nursery Management!")
+                                        st.rerun()
+                                    else:
+                                        st.warning("Please write a message first.")
 
-                                                                                                                                                                                                                st.markdown("**📜 Sent Messages & Replies**")
-                                                                                                                                                                                                                _curr_msgs = Load_db().get("messages", [])
-                                                                                                                                                                                                                if not _curr_msgs:
-                                                                                                                                                                                                                    st.caption("No messages sent yet.")
-                                                                                                                                                                                                                else:
-                                                                                                                                                                                                                    for _m in reversed(_curr_msgs):
-                                                                                                                                                                                                                        _ch_tag = f" ({_m['child']})" if _m.get("child") else ""
-                                                                                                                                                                                                                        _status = "Forwarded to Teachers" if _m.get("forwarded_to_teachers") else "Received by Management"
-                                                                                                                                                                                                                        with st.container(border=True):
-                                                                                                                                                                                                                            st.markdown(f"**Message{_ch_tag}** — *{_status}*")
-                                                                                                                                                                                                                            st.write(_m.get("body", ""))
-                                                                                                                                                                                                                            if _m.get("reply"):
-                                                                                                                                                                                                                                st.success(f"Nursery Reply: {_m['reply']}")
-                                                                                                                                                                                                                                if _m.get("teacher_reply"):
-                                                                                                                                                                                                                                    st.info(f"Teacher Note: {_m['teacher_reply']}")
-                                                                                                                                                                                                                                    if _m.get("teacher_reply"):
-                                                                                                                                                                                                                                        st.info(f"Teacher Reply: {_m['teacher_reply']}")
+                st.markdown("**📜 Sent Messages & Replies**")
+                _curr_msgs = Load_db().get("messages", [])
+                if not _curr_msgs:
+                    st.caption("No messages sent yet.")
+                else:
+                    for _m in reversed(_curr_msgs):
+                        _ch_tag = f" ({_m['child']})" if _m.get("child") else ""
+                        _status = "Forwarded to Teachers" if _m.get("forwarded_to_teachers") else "Received by Management"
+                        with st.container(border=True):
+                            st.markdown(f"**Message{_ch_tag}** — *{_status}*")
+                            st.write(_m.get("body", ""))
+                            if _m.get("reply"):
+                                st.success(f"Nursery Reply: {_m['reply']}")
+                            if _m.get("teacher_reply"):
+                                st.info(f"Teacher Note: {_m['teacher_reply']}")
+                            if _m.get("teacher_reply"):
+                                st.info(f"Teacher Reply: {_m['teacher_reply']}")
 
-                                                                                                                                                                                                                                    elif "Owner" in Page or "Management" in Page or "أصحاب" in Page or "الإدارة" in Page:
-                                                                                                                                                                                                                                        st.subheader("📥 Nursery Management Inbox")
-                                                                                                                                                                                                                                        _all_m = _msg_db["messages"]
-                                                                                                                                                                                                                                        if not _all_m:
-                                                                                                                                                                                                                                            st.info("No messages received by Nursery Management yet.")
-                                                                                                                                                                                                                                        else:
-                                                                                                                                                                                                                                            for _idx in range(len(_all_m) - 1, -1, -1):
-                                                                                                                                                                                                                                                _m = _all_m[_idx]
-                                                                                                                                                                                                                                                _ch_tag = f" [{_m['child']}]" if _m.get("child") else ""
-                                                                                                                                                                                                                                                _fwd_tag = " | ✅ Forwarded to Teachers" if _m.get("forwarded_to_teachers") else ""
-                                                                                                                                                                                                                                                with st.container(border=True):
-                                                                                                                                                                                                                                                    st.markdown(f"**Parent Message{_ch_tag}**{_fwd_tag}")
-                                                                                                                                                                                                                                                    st.write(_m.get("body", ""))
-                                                                                                                                                                                                                                                    if _m.get("reply"):
-                                                                                                                                                                                                                                                        st.caption(f"Current Reply to Parent: {_m['reply']}")
-                                                                                                                                                                                                                                                        if _m.get("teacher_reply"):
-                                                                                                                                                                                                                                                            st.info(f"Teacher Reply: {_m['teacher_reply']}")
+                if "Owner" in Page or "Management" in Page or "أصحاب" in Page or "الإدارة" in Page:
+                    st.subheader("📥 Nursery Management Inbox")
+                    _all_m = _msg_db["messages"]
+                    if not _all_m:
+                        st.info("No messages received by Nursery Management yet.")
+                    else:
+                        for _idx in range(len(_all_m) - 1, -1, -1):
+                            _m = _all_m[_idx]
+                            _ch_tag = f" [{_m['child']}]" if _m.get("child") else ""
+                            _fwd_tag = " | ✅ Forwarded to Teachers" if _m.get("forwarded_to_teachers") else ""
+                            with st.container(border=True):
+                                st.markdown(f"**Parent Message{_ch_tag}**{_fwd_tag}")
+                                st.write(_m.get("body", ""))
+                                if _m.get("reply"):
+                                    st.caption(f"Current Reply to Parent: {_m['reply']}")
+                            if _m.get("teacher_reply"):
+                                st.info(f"Teacher Reply: {_m['teacher_reply']}")
 
-                                                                                                                                                                                                                                                            if not _m.get("forwarded_to_teachers"):
-                                                                                                                                                                                                                                                                if st.button("➡️ Forward to Teachers", key=f"single_fwd_{_idx}"):
-                                                                                                                                                                                                                                                                    _up = Load_db()
-                                                                                                                                                                                                                                                                    _up["messages"][_idx]["forwarded_to_teachers"] = True
-                                                                                                                                                                                                                                                                    Save_db(_up)
-                                                                                                                                                                                                                                                                    st.session_state.db = _up
-                                                                                                                                                                                                                                                                    st.rerun()
+                            if not _m.get("forwarded_to_teachers"):
+                                if st.button("➡️ Forward to Teachers", key=f"single_fwd_{_idx}"):
+                                    _up = Load_db()
+                                    _up["messages"][_idx]["forwarded_to_teachers"] = True
+                                    Save_db(_up)
+                                    st.session_state.db = _up
+                                    st.rerun()
 
-                                                                                                                                                                                                                                                                    _rep_txt = st.text_input(
-                                                                                                                                                                                                                                                                    "Reply to Parent",
-                                                                                                                                                                                                                                                                    value=_m.get("reply", ""),
-                                                                                                                                                                                                                                                                    placeholder="Write nursery reply to parent...",
-                                                                                                                                                                                                                                                                    key=f"parent_reply_in_{_idx}"
-                                                                                                                                                                                                                                                                    )
-                                                                                                                                                                                                                                                                    if st.button("💬 Send Reply to Parent", key=f"parent_reply_btn_{_idx}"):
-                                                                                                                                                                                                                                                                        _up = Load_db()
-                                                                                                                                                                                                                                                                        _up["messages"][_idx]["reply"] = _rep_txt.strip()
-                                                                                                                                                                                                                                                                        Save_db(_up)
-                                                                                                                                                                                                                                                                        st.session_state.db = _up
-                                                                                                                                                                                                                                                                        st.success("Reply sent to parent!")
-                                                                                                                                                                                                                                                                        st.rerun()
+                            _rep_txt = st.text_input(
+                                "Reply to Parent",
+                                value=_m.get("reply", ""),
+                                placeholder="Write nursery reply to parent...",
+                key=f"parent_reply_in_{_idx}"
+                )
+            if st.button("💬 Send Reply to Parent", key=f"parent_reply_btn_{_idx}"):
+                _up = Load_db()
+                _up["messages"][_idx]["reply"] = _rep_txt.strip()
+                Save_db(_up)
+                st.session_state.db = _up
+                st.success("Reply sent to parent!")
+                st.rerun()
 
-                                                                                                                                                                                                                                                                    elif "Teacher" in Page or "المدرسين" in Page:
-                                                                                                                                                                                                                                                                        st.subheader("📥 Inbox: Forwarded Messages")
-                                                                                                                                                                                                                                                                        _all_m = _msg_db["messages"]
-                                                                                                                                                                                                                                                                        _fwd_list = [(i, m) for i, m in enumerate(_all_m) if m.get("forwarded_to_teachers")]
-                                                                                                                                                                                                                                                                        if not _fwd_list:
-                                                                                                                                                                                                                                                                            st.info("No forwarded messages yet.")
-                                                                                                                                                                                                                                                                        else:
-                                                                                                                                                                                                                                                                            for _idx, _m in reversed(_fwd_list):
-                                                                                                                                                                                                                                                                                _ch_tag = f" [{_m['child']}]" if _m.get("child") else ""
-                                                                                                                                                                                                                                                                                with st.container(border=True):
-                                                                                                                                                                                                                                                                                    st.markdown(f"**Forwarded Message{_ch_tag}:**")
-                                                                                                                                                                                                                                                                                    st.write(_m.get("body", ""))
-                                                                                                                                                                                                                                                                                    if _m.get("reply"):
-                                                                                                                                                                                                                                                                                        st.caption(f"Nursery Reply: {_m['reply']}")
-                                                                                                                                                                                                                                                                                        _trep_val = st.text_input("Teacher Note", value=_m.get("teacher_reply", ""), key=f"t_note_{_idx}")
-                                                                                                                                                                                                                                                                                        if st.button("💾 Save Teacher Note", key=f"t_note_btn_{_idx}"):
-                                                                                                                                                                                                                                                                                            _up = Load_db()
-                                                                                                                                                                                                                                                                                            _up["messages"][_idx]["teacher_reply"] = _trep_val.strip()
-                                                                                                                                                                                                                                                                                            Save_db(_up)
-                                                                                                                                                                                                                                                                                            st.session_state.db = _up
-                                                                                                                                                                                                                                                                                            st.rerun()
+                if "Teacher" in Page or "المدرسين" in Page:
+                    st.subheader("📥 Inbox: Forwarded Messages")
+                    _all_m = _msg_db["messages"]
+                    _fwd_list = [(i, m) for i, m in enumerate(_all_m) if m.get("forwarded_to_teachers")]
+                    if not _fwd_list:
+                        st.info("No forwarded messages yet.")
+                    else:
+                        for _idx, _m in reversed(_fwd_list):
+                            _ch_tag = f" [{_m['child']}]" if _m.get("child") else ""
+                            with st.container(border=True):
+                                st.markdown(f"**Forwarded Message{_ch_tag}:**")
+                                st.write(_m.get("body", ""))
+                                if _m.get("reply"):
+                                    st.caption(f"Nursery Reply: {_m['reply']}")
+                                _trep_val = st.text_input("Teacher Note", value=_m.get("teacher_reply", ""), key=f"t_note_{_idx}")
+            if st.button("💾 Save Teacher Note", key=f"t_note_btn_{_idx}"):
+                _up = Load_db()
+                _up["messages"][_idx]["teacher_reply"] = _trep_val.strip()
+                Save_db(_up)
+                st.session_state.db = _up
+                st.rerun()
 
 
-                                                                                                                                                                                                                                                                                            active_class = session_info["class_name"]
-                                                                                                                                                                                                                                                                                            st.caption(f"الكلاس الحالي: {active_class}")
+                active_class = session_info["class_name"]
+                st.caption(f"الكلاس الحالي: {active_class}")
 
-                                                                                                                                                                                                                                                                                            st.caption(f"الصفة: {session_info['role']} | الكلاس: {active_class}")
+                st.caption(f"الصفة: {session_info['role']} | الكلاس: {active_class}")
 
 
 if "New Children Requests" in Page or "الاطفال الجداد" in Page:
