@@ -5,7 +5,7 @@ import streamlit as st
 BASE_DIR = Path(__file__).resolve().parent
 ACCESS_FILE = BASE_DIR / "access_config.json"
 APPS_FILE = BASE_DIR / "applications.json"
-ROLE_LABELS = {"owner": "Owner", "teacher": "Teacher", "parent": "Parent", "apply": "Apply"}
+ROLE_LABELS = {"owner": "Owner", "teacher": "Teacher", "parent": "Parent"}
 
 def _hash_password(password: str) -> str:
     return hashlib.sha256((password or "").strip().encode("utf-8")).hexdigest()
@@ -52,56 +52,63 @@ def save_application(entry: dict) -> None:
     apps.append(entry)
     APPS_FILE.write_text(json.dumps(apps, ensure_ascii=False, indent=2), encoding="utf-8")
 
-def _verify_credentials(config: dict, username: str, password: str, selected_role: str) -> tuple[bool, str]:
+def _verify_credentials(config: dict, username: str, password: str) -> tuple[bool, str]:
     u = (username or "").strip().lower()
     rec = config.get("users", {}).get(u)
     if not rec:
         return False, "Username not found."
     if rec.get("password_hash") != _hash_password(password):
         return False, "Incorrect password."
-    actual = "owner" if rec.get("role", "teacher") in ("owner", "admin") else rec.get("role", "teacher")
-    expected = "owner" if selected_role == "owner" else selected_role
-    if actual != expected:
-        return False, f"This account belongs to {actual}, not {expected}."
     return True, ""
 
 def require_login(config: dict) -> str | None:
     if st.session_state.get("auth_user") in config.get("users", {}):
         return st.session_state["auth_user"]
-    st.title("Welcome to the Nursery")
-    role = st.session_state.get("selected_entry_role", "owner")
-    cols = st.columns(4)
-    for i, rk in enumerate(["owner", "teacher", "parent", "apply"]):
-        if cols[i].button(ROLE_LABELS[rk], key=f"role_btn_{rk}", type="primary" if role == rk else "secondary", use_container_width=True):
-            st.session_state["selected_entry_role"] = rk
-            st.rerun()
-    st.divider()
-    if role == "apply":
-        with st.form("apply_form"):
-            at = st.selectbox("Application Type", ["Teacher", "Parent"])
-            fn = st.text_input("Full Name")
-            ph = st.text_input("Phone / WhatsApp")
-            det = st.text_input("Details")
-            nt = st.text_area("Notes")
-            if st.form_submit_button("Submit Application"):
-                if not fn.strip() or not ph.strip():
-                    st.error("Please enter full name and phone.")
-                else:
-                    save_application({"type": at, "name": fn.strip(), "phone": ph.strip(), "details": det.strip(), "notes": nt.strip(), "status": "pending"})
-                    st.success("Application submitted.")
-        return None
-    st.subheader(f"Sign In - {ROLE_LABELS[role]}")
-    with st.form("login_form"):
-        u = st.text_input("Username")
-        p = st.text_input("Password", type="password")
-        ok_btn = st.form_submit_button("Login")
-    if ok_btn:
-        ok, err = _verify_credentials(config, u, p, role)
-        if ok:
-            st.session_state["auth_user"] = u.strip().lower()
-            st.rerun()
+
+    st.title("Nursery Child Application")
+    st.caption("Public registration is open for new child applications. Staff and parent portals require sign-in.")
+
+    with st.form("child_apply_form"):
+        child_name = st.text_input("Child Full Name")
+        age = st.text_input("Child Age")
+        parent_name = st.text_input("Parent / Guardian Name")
+        phone = st.text_input("Phone / WhatsApp")
+        address = st.text_input("Home Address")
+        notes = st.text_area("Notes / Allergies")
+        submitted_app = st.form_submit_button("Submit Child Application")
+
+    if submitted_app:
+        if not child_name.strip() or not phone.strip():
+            st.error("Please enter child name and phone number.")
         else:
-            st.error(err)
+            save_application({
+                "type": "New Child",
+                "child_name": child_name.strip(),
+                "name": child_name.strip(),
+                "age": age.strip(),
+                "parent_name": parent_name.strip(),
+                "phone": phone.strip(),
+                "address": address.strip(),
+                "details": f"Age: {age.strip()} | Parent: {parent_name.strip()}",
+                "notes": notes.strip(),
+                "status": "Pending Contact (Working Days 9 AM - 4 PM)",
+            })
+            st.success("Application received! The nursery will contact you soon.")
+
+    with st.sidebar:
+        st.subheader("Staff / Parent Login")
+        with st.form("login_form"):
+            u = st.text_input("Username")
+            p = st.text_input("Password", type="password")
+            ok_btn = st.form_submit_button("Login")
+        if ok_btn:
+            ok, err = _verify_credentials(config, u, p)
+            if ok:
+                st.session_state["auth_user"] = u.strip().lower()
+                st.rerun()
+            else:
+                st.error(err)
+
     return None
 
 def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
@@ -144,5 +151,5 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
         if apps:
             with st.expander(f"New Applications ({len(apps)})"):
                 for item in apps:
-                    st.write(f"- **{item.get('type')}**: {item.get('name')} | {item.get('phone')}")
+                    st.write(f"- **{item.get('child_name') or item.get('name')}** | Age: {item.get('age', '')} | Phone: {item.get('phone', '')}")
     return {"username": username, "role": role, "class_name": sel_cls, "child_name": rec.get("child_name", "")}
