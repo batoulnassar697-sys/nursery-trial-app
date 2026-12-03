@@ -389,40 +389,6 @@ elif Page == "👨‍👩‍👧 Parents Page" and _role in ("parent", "owner"):
                             st.success(f"Nursery Reply: {m['reply']}")
 
 
-        act1, act2, act3 = st.columns(3)
-        with act1:
-            if st.button("📞 Mark as Contacted", key=f"contacted_btn_{_a_idx}"):
-                _up = Load_db()
-                _up["admissions"][_a_idx]["status"] = "✅ Contacted by Nursery"
-                Save_db(_up)
-                st.session_state.db = _up
-                st.rerun()
-        with act2:
-            if session_info.get("role") == "owner":
-                _enroll_cls = st.selectbox("Assign Class", _cfg.get("classes", ["Class A"]), key=f"enroll_cls_511")
-                if st.button("🎓 Enroll Child into Nursery", key=f"enroll_btn_{_a_idx}"):
-                    _up = Load_db()
-                    _up.setdefault("children", {})
-                    _new_cid = f"child_{len(_up['children']) + 1}_{_a_idx}"
-                    _up["children"][_new_cid] = {
-                        "name": _a.get("child_name", "New Child"),
-                        "age": _a.get("age", ""),
-                        "group": _enroll_cls,
-                        "bottle_colors": [],
-                        "lunchbox_colors": []
-                    }
-                    _up["admissions"][_a_idx]["status"] = "🎓 Enrolled in Nursery"
-                    Save_db(_up)
-                    st.session_state.db = _up
-                    st.success(f"{_a.get('child_name', 'Child')} added to active nursery children!")
-                    st.rerun()
-        with act3:
-            if st.button("🗑️ Delete Request", key=f"del_adm_btn_{_a_idx}"):
-                _up = Load_db()
-                _up["admissions"].pop(_a_idx)
-                Save_db(_up)
-                st.session_state.db = _up
-                st.rerun()
 
                 st.divider()
                 _msg_db = Load_db()
