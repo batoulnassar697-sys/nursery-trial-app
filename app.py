@@ -260,6 +260,7 @@ elif Page == "👨‍👩‍👧 Parents Page" and _role in ("parent", "owner"):
     st.session_state.db = fresh_db
 
     children = fresh_db["children"]
+    sel_cid = None
     if not children:
         st.info("No children registered yet.")
     else:
