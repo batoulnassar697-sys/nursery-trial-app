@@ -509,22 +509,24 @@ if "New Children Requests" in Page or "الاطفال الجداد" in Page:
                         st.session_state.db = _up
                         st.rerun()
                 with act2:
-                    if st.button("🎓 Enroll Child into Nursery", key=f"enroll_btn_{_a_idx}"):
-                        _up = Load_db()
-                        _up.setdefault("children", {})
-                        _new_cid = f"child_{len(_up['children']) + 1}_{_a_idx}"
-                        _up["children"][_new_cid] = {
-                            "name": _a.get("child_name", "New Child"),
-                            "age": _a.get("age", ""),
-                            "group": "New Enrollment",
-                            "bottle_colors": [],
-                            "lunchbox_colors": []
-                        }
-                        _up["admissions"][_a_idx]["status"] = "🎓 Enrolled in Nursery"
-                        Save_db(_up)
-                        st.session_state.db = _up
-                        st.success(f"{_a.get('child_name', 'Child')} added to active nursery children!")
-                        st.rerun()
+                    if session_info.get("role") == "owner":
+                        _enroll_cls = st.selectbox("Assign Class", _cfg.get("classes", ["Class A"]), key=f"enroll_cls_511")
+                        if st.button("🎓 Enroll Child into Nursery", key=f"enroll_btn_{_a_idx}"):
+                            _up = Load_db()
+                            _up.setdefault("children", {})
+                            _new_cid = f"child_{len(_up['children']) + 1}_{_a_idx}"
+                            _up["children"][_new_cid] = {
+                                "name": _a.get("child_name", "New Child"),
+                                "age": _a.get("age", ""),
+                                "group": _enroll_cls,
+                                "bottle_colors": [],
+                                "lunchbox_colors": []
+                            }
+                            _up["admissions"][_a_idx]["status"] = "🎓 Enrolled in Nursery"
+                            Save_db(_up)
+                            st.session_state.db = _up
+                            st.success(f"{_a.get('child_name', 'Child')} added to active nursery children!")
+                            st.rerun()
                 with act3:
                     if st.button("🗑️ Delete Request", key=f"del_adm_btn_{_a_idx}"):
                         _up = Load_db()
