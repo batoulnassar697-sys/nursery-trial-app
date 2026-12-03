@@ -48,24 +48,27 @@ def Save_uploads(files, prefix):
         saved_paths.append(str(target))
     return saved_paths
 
+_FALLBACK_DB = pathlib.Path(tempfile.gettempdir()) / "nursery_data.json"
+
 def Load_db():
-    if DATA_FILE.exists():
-        try:
-            return json.loads(DATA_FILE.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            return {}
+    for candidate in (DATA_FILE, _FALLBACK_DB):
+        if candidate.exists():
+            try:
+                data = json.loads(candidate.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and data:
+                    return data
+            except Exception:
+                continue
     return {}
 
 def Save_db(db):
-    try:
-        DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
-        DATA_FILE.write_text(json.dumps(db, ensure_ascii=False, indent=2), encoding="utf-8")
-    except Exception:
+    payload = json.dumps(db, ensure_ascii=False, indent=2)
+    for target in (DATA_FILE, _FALLBACK_DB):
         try:
-            fallback = pathlib.Path(tempfile.gettempdir()) / "nursery_data.json"
-            fallback.write_text(json.dumps(db, ensure_ascii=False, indent=2), encoding="utf-8")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(payload, encoding="utf-8")
         except Exception:
-            pass
+            continue
 
 def Init_state():
     if "db" not in st.session_state:
