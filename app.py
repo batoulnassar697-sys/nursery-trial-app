@@ -386,176 +386,6 @@ elif Page == "👨‍👩‍👧 Parents Page" and _role in ("parent", "owner"):
                             st.success(f"Nursery Reply: {m['reply']}")
 
 
-                            if "Admission" in Page or "التقديم" in Page or "تسجيل" in Page:
-                                st.header("📝 New Child Admission Application")
-                                st.info("📞 Applications are reviewed during working days from **9:00 AM to 4:00 PM**. Please complete all required fields below.")
-
-                                _adm_db = Load_db()
-                                _adm_db.setdefault("admissions", [])
-                                Path("uploads/admissions").mkdir(parents=True, exist_ok=True)
-
-                                with st.form("new_admission_form", clear_on_submit=False):
-                                    st.subheader("1️⃣ Child & Parent Information (Required)")
-                                    c1, c2 = st.columns(2)
-                                    with c1:
-                                        child_full_name = st.text_input("Child Full Name *", placeholder="Enter child's full name")
-                                        child_age = st.text_input("Child Age *", placeholder="e.g., 2 years and 4 months")
-                                        address_area = st.text_input("Home Address / Area *", placeholder="Neighborhood, street, building")
-                                        with c2:
-                                            phone_number = st.text_input("Phone Number *", placeholder="e.g., 010xxxxxxxx")
-                                            bus_needed = st.selectbox("Bus Service Needed? *", ["No", "Yes - One Way", "Yes - Round Trip"])
-                                            pickup_time = st.text_input("Preferred Pick-up Time from Nursery *", placeholder="e.g., 2:00 PM - 2:30 PM")
-
-                                            st.subheader("2️⃣ Required Documents (Photos / Scans)")
-                                            st.caption("Upload clear photos or scans of the required documents below.")
-                                            d1, d2 = st.columns(2)
-                                            with d1:
-                                                birth_cert_files = st.file_uploader(
-                                                "Child Birth Certificate *",
-                                                type=["png", "jpg", "jpeg", "webp", "pdf"],
-                                                accept_multiple_files=True,
-                                                key="adm_birth_cert"
-                                                )
-                                                father_id_files = st.file_uploader(
-                                                "Father National ID Photo *",
-                                                type=["png", "jpg", "jpeg", "webp", "pdf"],
-                                                accept_multiple_files=True,
-                                                key="adm_father_id"
-                                                )
-                                                with d2:
-                                                    mother_id_files = st.file_uploader(
-                                                    "Mother National ID Photo *",
-                                                    type=["png", "jpg", "jpeg", "webp", "pdf"],
-                                                    accept_multiple_files=True,
-                                                    key="adm_mother_id"
-                                                    )
-                                                    death_cert_files = st.file_uploader(
-                                                    "Death Certificate (If Father or Mother is Deceased)",
-                                                    type=["png", "jpg", "jpeg", "webp", "pdf"],
-                                                    accept_multiple_files=True,
-                                                    key="adm_death_cert"
-                                                    )
-
-                                                    notes_adm = st.text_area("Additional Notes (Optional)", placeholder="Any allergies, medical notes, or extra details...")
-                                                    submitted_adm = st.form_submit_button("✅ Submit Admission Request")
-
-                                                    if submitted_adm:
-                                                        missing = []
-                                                        if not child_full_name.strip():
-                                                            missing.append("Child Full Name")
-                                                            if not child_age.strip():
-                                                                missing.append("Child Age")
-                                                                if not address_area.strip():
-                                                                    missing.append("Home Address / Area")
-                                                                    if not phone_number.strip():
-                                                                        missing.append("Phone Number")
-                                                                        if not pickup_time.strip():
-                                                                            missing.append("Preferred Pick-up Time")
-                                                                            if not birth_cert_files:
-                                                                                missing.append("Child Birth Certificate")
-                                                                                if not father_id_files:
-                                                                                    missing.append("Father National ID Photo")
-                                                                                    if not mother_id_files:
-                                                                                        missing.append("Mother National ID Photo")
-
-                                                                                        if missing:
-                                                                                            st.error("Please complete all required fields before submitting: " + ", ".join(missing))
-                                                                                        else:
-                                                                                            def _save_adm_uploads(up_list, prefix):
-                                                                                                saved_paths = []
-                                                                                                for idx_f, uf in enumerate(up_list):
-                                                                                                    safe_child = re.sub(r'[^A-Za-z0-9_-]+', '_', child_full_name.strip())
-                                                                                                    out_p = Path("uploads/admissions") / f"{safe_child}_{prefix}_{idx_f}_{uf.name}"
-                                                                                                    out_p.write_bytes(uf.getbuffer())
-                                                                                                    saved_paths.append(str(out_p))
-                                                                                                    return saved_paths
-
-                                                                                                    record = {
-                                                                                                    "child_name": child_full_name.strip(),
-                                                                                                    "age": child_age.strip(),
-                                                                                                    "address": address_area.strip(),
-                                                                                                    "bus_needed": bus_needed,
-                                                                                                    "pickup_time": pickup_time.strip(),
-                                                                                                    "phone": phone_number.strip(),
-                                                                                                    "notes": notes_adm.strip(),
-                                                                                                    "birth_cert": _save_adm_uploads(birth_cert_files, "birth"),
-                                                                                                    "father_id": _save_adm_uploads(father_id_files, "father_id"),
-                                                                                                    "mother_id": _save_adm_uploads(mother_id_files, "mother_id"),
-                                                                                                    "death_cert": _save_adm_uploads(death_cert_files, "death_cert") if death_cert_files else [],
-                                                                                                    "status": "Pending Contact (Working Days 9 AM - 4 PM)"
-                                                                                                    }
-
-                                                                                                    _latest_adm = Load_db()
-                                                                                                    _latest_adm.setdefault("admissions", [])
-                                                                                                    _latest_adm["admissions"].append(record)
-                                                                                                    Save_db(_latest_adm)
-                                                                                                    st.session_state.db = _latest_adm
-                                                                                                    st.success(
-                                                                                                    f"🎉 Application received for **{child_full_name.strip()}**! "
-                                                                                                    f"We will contact **{phone_number.strip()}** during working days from **9:00 AM to 4:00 PM**."
-                                                                                                    )
-
-
-
-                                                                                                    if "New Children Requests" in Page or "الاطفال الجداد" in Page:
-                                                                                                        st.header("🆕 New Children Admission Requests")
-                                                                                                        st.caption("All submitted applications from new parents appear here with uploaded documents and contact details.")
-
-                                                                                                        _req_db = Load_db()
-                                                                                                        _req_db.setdefault("admissions", [])
-                                                                                                        _req_db.setdefault("children", {})
-                                                                                                        _adm_list = _req_db["admissions"]
-
-                                                                                                        if not _adm_list:
-                                                                                                            st.info("No new child admission requests yet.")
-                                                                                                        else:
-                                                                                                            for _a_idx in range(len(_adm_list) - 1, -1, -1):
-                                                                                                                _a = _adm_list[_a_idx]
-                                                                                                                _status_now = _a.get("status", "Pending Contact (Working Days 9 AM - 4 PM)")
-                                                                                                                with st.container(border=True):
-                                                                                                                    st.markdown(f"### 👶 {_a.get('child_name', 'Unnamed Child')} — *{_status_now}*")
-                                                                                                                    col_i1, col_i2 = st.columns(2)
-                                                                                                                    with col_i1:
-                                                                                                                        st.write(f"- **Age:** {_a.get('age', '')}")
-                                                                                                                        st.write(f"- **Phone Number:** {_a.get('phone', '')}")
-                                                                                                                        st.write(f"- **Home Address:** {_a.get('address', '')}")
-                                                                                                                        with col_i2:
-                                                                                                                            st.write(f"- **Bus Needed:** {_a.get('bus_needed', '')}")
-                                                                                                                            st.write(f"- **Pick-up Time:** {_a.get('pickup_time', '')}")
-                                                                                                                            st.write("- **Contact Hours:** Working days, 9:00 AM - 4:00 PM")
-
-                                                                                                                            if _a.get("notes"):
-                                                                                                                                st.write(f"- **Parent Notes:** {_a.get('notes')}")
-
-                                                                                                                                st.markdown("**📎 Uploaded Documents:**")
-                                                                                                                                doc_cols = st.columns(4)
-                                                                                                                                doc_specs = [
-                                                                                                                                ("birth_cert", "Birth Certificate"),
-                                                                                                                                ("father_id", "Father ID"),
-                                                                                                                                ("mother_id", "Mother ID"),
-                                                                                                                                ("death_cert", "Death Certificate"),
-                                                                                                                                ]
-                                                                                                                                for d_i, (_doc_key, _doc_lbl) in enumerate(doc_specs):
-                                                                                                                                    with doc_cols[d_i]:
-                                                                                                                                        st.markdown(f"**{_doc_lbl}**")
-                                                                                                                                        files_for_doc = _a.get(_doc_key, [])
-                                                                                                                                        if not files_for_doc:
-                                                                                                                                            st.caption("Not provided")
-                                                                                                                                            for _fp in files_for_doc:
-                                                                                                                                                if Path(_fp).exists():
-                                                                                                                                                    if _fp.lower().endswith(".pdf"):
-                                                                                                                                                        with open(_fp, "rb") as _fpdf:
-                                                                                                                                                            st.download_button(
-                                                                                                                                                            f"📄 Download {Path(_fp).name}",
-                                                                                                                                                            data=_fpdf.read(),
-                                                                                                                                                            file_name=Path(_fp).name,
-                                                                                                                                                            key=f"dl_{d_i}_{_a_idx}_{Path(_fp).name}"
-                                                                                                                                                            )
-                                                                                                                                                    else:
-                                                                                                                                                        st.image(_fp, caption=Path(_fp).name)
-
-                                                                                                                                                st.divider()
-                                                                                                                                                act1, act2, act3 = st.columns(3)
             with act1:
                 if st.button("📞 Mark as Contacted", key=f"contacted_btn_{_a_idx}"):
                     _up = Load_db()
@@ -711,4 +541,176 @@ elif Page == "👨‍👩‍👧 Parents Page" and _role in ("parent", "owner"):
                                                                                                                                                                                                                                                                                             st.caption(f"الكلاس الحالي: {active_class}")
 
                                                                                                                                                                                                                                                                                             st.caption(f"الصفة: {session_info['role']} | الكلاس: {active_class}")
+
+
+if "New Children Requests" in Page or "الاطفال الجداد" in Page:
+    st.header("🆕 New Children Admission Requests")
+    st.caption("All submitted applications from new parents appear here with uploaded documents and contact details.")
+
+    _req_db = Load_db()
+    _req_db.setdefault("admissions", [])
+    _req_db.setdefault("children", {})
+    _adm_list = _req_db["admissions"]
+
+    if not _adm_list:
+        st.info("No new child admission requests yet.")
+    else:
+        for _a_idx in range(len(_adm_list) - 1, -1, -1):
+            _a = _adm_list[_a_idx]
+            _status_now = _a.get("status", "Pending Contact (Working Days 9 AM - 4 PM)")
+            with st.container(border=True):
+                st.markdown(f"### 👶 {_a.get('child_name', 'Unnamed Child')} — *{_status_now}*")
+                col_i1, col_i2 = st.columns(2)
+                with col_i1:
+                    st.write(f"- **Age:** {_a.get('age', '')}")
+                    st.write(f"- **Phone Number:** {_a.get('phone', '')}")
+                    st.write(f"- **Home Address:** {_a.get('address', '')}")
+                    with col_i2:
+                        st.write(f"- **Bus Needed:** {_a.get('bus_needed', '')}")
+                        st.write(f"- **Pick-up Time:** {_a.get('pickup_time', '')}")
+                        st.write("- **Contact Hours:** Working days, 9:00 AM - 4:00 PM")
+
+                        if _a.get("notes"):
+                            st.write(f"- **Parent Notes:** {_a.get('notes')}")
+
+                            st.markdown("**📎 Uploaded Documents:**")
+                            doc_cols = st.columns(4)
+                            doc_specs = [
+                            ("birth_cert", "Birth Certificate"),
+                            ("father_id", "Father ID"),
+                            ("mother_id", "Mother ID"),
+                            ("death_cert", "Death Certificate"),
+                            ]
+                            for d_i, (_doc_key, _doc_lbl) in enumerate(doc_specs):
+                                with doc_cols[d_i]:
+                                    st.markdown(f"**{_doc_lbl}**")
+                                    files_for_doc = _a.get(_doc_key, [])
+                                    if not files_for_doc:
+                                        st.caption("Not provided")
+                                        for _fp in files_for_doc:
+                                            if Path(_fp).exists():
+                                                if _fp.lower().endswith(".pdf"):
+                                                    with open(_fp, "rb") as _fpdf:
+                                                        st.download_button(
+                                                        f"📄 Download {Path(_fp).name}",
+                                                        data=_fpdf.read(),
+                                                        file_name=Path(_fp).name,
+                                                        key=f"dl_{d_i}_{_a_idx}_{Path(_fp).name}"
+                                                        )
+                                                else:
+                                                    st.image(_fp, caption=Path(_fp).name)
+
+                                            st.divider()
+                                            act1, act2, act3 = st.columns(3)
+
+elif "Admission" in Page or "التقديم" in Page or "تسجيل" in Page:
+    st.header("📝 New Child Admission Application")
+    st.info("📞 Applications are reviewed during working days from **9:00 AM to 4:00 PM**. Please complete all required fields below.")
+
+    _adm_db = Load_db()
+    _adm_db.setdefault("admissions", [])
+    Path("uploads/admissions").mkdir(parents=True, exist_ok=True)
+
+    with st.form("new_admission_form", clear_on_submit=False):
+        st.subheader("1️⃣ Child & Parent Information (Required)")
+        c1, c2 = st.columns(2)
+        with c1:
+            child_full_name = st.text_input("Child Full Name *", placeholder="Enter child's full name")
+            child_age = st.text_input("Child Age *", placeholder="e.g., 2 years and 4 months")
+            address_area = st.text_input("Home Address / Area *", placeholder="Neighborhood, street, building")
+            with c2:
+                phone_number = st.text_input("Phone Number *", placeholder="e.g., 010xxxxxxxx")
+                bus_needed = st.selectbox("Bus Service Needed? *", ["No", "Yes - One Way", "Yes - Round Trip"])
+                pickup_time = st.text_input("Preferred Pick-up Time from Nursery *", placeholder="e.g., 2:00 PM - 2:30 PM")
+
+                st.subheader("2️⃣ Required Documents (Photos / Scans)")
+                st.caption("Upload clear photos or scans of the required documents below.")
+                d1, d2 = st.columns(2)
+                with d1:
+                    birth_cert_files = st.file_uploader(
+                    "Child Birth Certificate *",
+                    type=["png", "jpg", "jpeg", "webp", "pdf"],
+                    accept_multiple_files=True,
+                    key="adm_birth_cert"
+                    )
+                    father_id_files = st.file_uploader(
+                    "Father National ID Photo *",
+                    type=["png", "jpg", "jpeg", "webp", "pdf"],
+                    accept_multiple_files=True,
+                    key="adm_father_id"
+                    )
+                    with d2:
+                        mother_id_files = st.file_uploader(
+                        "Mother National ID Photo *",
+                        type=["png", "jpg", "jpeg", "webp", "pdf"],
+                        accept_multiple_files=True,
+                        key="adm_mother_id"
+                        )
+                        death_cert_files = st.file_uploader(
+                        "Death Certificate (If Father or Mother is Deceased)",
+                        type=["png", "jpg", "jpeg", "webp", "pdf"],
+                        accept_multiple_files=True,
+                        key="adm_death_cert"
+                        )
+
+                        notes_adm = st.text_area("Additional Notes (Optional)", placeholder="Any allergies, medical notes, or extra details...")
+                        submitted_adm = st.form_submit_button("✅ Submit Admission Request")
+
+                        if submitted_adm:
+                            missing = []
+                            if not child_full_name.strip():
+                                missing.append("Child Full Name")
+                                if not child_age.strip():
+                                    missing.append("Child Age")
+                                    if not address_area.strip():
+                                        missing.append("Home Address / Area")
+                                        if not phone_number.strip():
+                                            missing.append("Phone Number")
+                                            if not pickup_time.strip():
+                                                missing.append("Preferred Pick-up Time")
+                                                if not birth_cert_files:
+                                                    missing.append("Child Birth Certificate")
+                                                    if not father_id_files:
+                                                        missing.append("Father National ID Photo")
+                                                        if not mother_id_files:
+                                                            missing.append("Mother National ID Photo")
+
+                                                            if missing:
+                                                                st.error("Please complete all required fields before submitting: " + ", ".join(missing))
+                                                            else:
+                                                                def _save_adm_uploads(up_list, prefix):
+                                                                    saved_paths = []
+                                                                    for idx_f, uf in enumerate(up_list):
+                                                                        safe_child = re.sub(r'[^A-Za-z0-9_-]+', '_', child_full_name.strip())
+                                                                        out_p = Path("uploads/admissions") / f"{safe_child}_{prefix}_{idx_f}_{uf.name}"
+                                                                        out_p.write_bytes(uf.getbuffer())
+                                                                        saved_paths.append(str(out_p))
+                                                                        return saved_paths
+
+                                                                        record = {
+                                                                        "child_name": child_full_name.strip(),
+                                                                        "age": child_age.strip(),
+                                                                        "address": address_area.strip(),
+                                                                        "bus_needed": bus_needed,
+                                                                        "pickup_time": pickup_time.strip(),
+                                                                        "phone": phone_number.strip(),
+                                                                        "notes": notes_adm.strip(),
+                                                                        "birth_cert": _save_adm_uploads(birth_cert_files, "birth"),
+                                                                        "father_id": _save_adm_uploads(father_id_files, "father_id"),
+                                                                        "mother_id": _save_adm_uploads(mother_id_files, "mother_id"),
+                                                                        "death_cert": _save_adm_uploads(death_cert_files, "death_cert") if death_cert_files else [],
+                                                                        "status": "Pending Contact (Working Days 9 AM - 4 PM)"
+                                                                        }
+
+                                                                        _latest_adm = Load_db()
+                                                                        _latest_adm.setdefault("admissions", [])
+                                                                        _latest_adm["admissions"].append(record)
+                                                                        Save_db(_latest_adm)
+                                                                        st.session_state.db = _latest_adm
+                                                                        st.success(
+                                                                        f"🎉 Application received for **{child_full_name.strip()}**! "
+                                                                        f"We will contact **{phone_number.strip()}** during working days from **9:00 AM to 4:00 PM**."
+                                                                        )
+
+
 
