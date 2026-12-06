@@ -91,7 +91,7 @@ def Get_child_bundle(cid):
 
 Init_state()
 _role_pages = {
-    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "📝 New Admission", "🆕 New Children Requests"],
+    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "📝 New Admission", "🆕 New Children Requests"],
     "teacher": ["👩‍🏫 Teachers Page"],
     "parent": ["👨‍👩‍👧 Parents Page"],
 }
@@ -254,7 +254,7 @@ elif Page == "👩‍🏫 Teachers Page":
             Save_db(st.session_state.db)
             st.success("Daily report, notes & media saved successfully!")
 
-elif Page == "👨‍👩‍👧 Parents Page" and _role == "parent":
+elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() == "parent":
     fresh_db = Load_db()
     fresh_db.setdefault("children", {})
     fresh_db.setdefault("reports", {})
