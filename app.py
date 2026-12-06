@@ -254,7 +254,7 @@ elif Page == "👩‍🏫 Teachers Page":
             Save_db(st.session_state.db)
             st.success("Daily report, notes & media saved successfully!")
 
-elif Page == "👨‍👩‍👧 Parents Page" and _role in ("parent", "owner"):
+elif Page == "👨‍👩‍👧 Parents Page" and _role == "parent":
     fresh_db = Load_db()
     fresh_db.setdefault("children", {})
     fresh_db.setdefault("reports", {})
@@ -459,30 +459,30 @@ elif Page == "👨‍👩‍👧 Parents Page" and _role in ("parent", "owner"):
                                 st.write(_m.get("body", ""))
                                 if _m.get("reply"):
                                     st.caption(f"Current Reply to Parent: {_m['reply']}")
-                            if _m.get("teacher_reply"):
-                                st.info(f"Teacher Reply: {_m['teacher_reply']}")
+                                    if _m.get("teacher_reply"):
+                                        st.info(f"Teacher Reply: {_m['teacher_reply']}")
 
-                            if not _m.get("forwarded_to_teachers"):
-                                if st.button("➡️ Forward to Teachers", key=f"single_fwd_{_idx}"):
-                                    _up = Load_db()
-                                    _up["messages"][_idx]["forwarded_to_teachers"] = True
-                                    Save_db(_up)
-                                    st.session_state.db = _up
-                                    st.rerun()
+                                    if not _m.get("forwarded_to_teachers"):
+                                        if st.button("➡️ Forward to Teachers", key=f"single_fwd_{_idx}"):
+                                            _up = Load_db()
+                                            _up["messages"][_idx]["forwarded_to_teachers"] = True
+                                            Save_db(_up)
+                                            st.session_state.db = _up
+                                            st.rerun()
 
-                            _rep_txt = st.text_input(
-                                "Reply to Parent",
-                                value=_m.get("reply", ""),
-                                placeholder="Write nursery reply to parent...",
-                key=f"parent_reply_in_{_idx}"
-                )
-            if st.button("💬 Send Reply to Parent", key=f"parent_reply_btn_{_idx}"):
-                _up = Load_db()
-                _up["messages"][_idx]["reply"] = _rep_txt.strip()
-                Save_db(_up)
-                st.session_state.db = _up
-                st.success("Reply sent to parent!")
-                st.rerun()
+                                    _rep_txt = st.text_input(
+                                        "Reply to Parent",
+                                        value=_m.get("reply", ""),
+                                        placeholder="Write nursery reply to parent...",
+                                        key=f"parent_reply_in_{_idx}"
+                                    )
+                                    if st.button("💬 Send Reply to Parent", key=f"parent_reply_btn_{_idx}"):
+                                        _up = Load_db()
+                                        _up["messages"][_idx]["reply"] = _rep_txt.strip()
+                                        Save_db(_up)
+                                        st.session_state.db = _up
+                                        st.success("Reply sent to parent!")
+                                        st.rerun()
 
                 if "Teacher" in Page or "المدرسين" in Page:
                     st.subheader("📥 Inbox: Forwarded Messages")
