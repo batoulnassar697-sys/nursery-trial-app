@@ -91,7 +91,7 @@ def Get_child_bundle(cid):
 
 Init_state()
 _role_pages = {
-    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "📝 New Admission", "🆕 New Children Requests"],
+    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "🆕 New Children Requests"],
     "teacher": ["👩‍🏫 Teachers Page"],
     "parent": ["👨‍👩‍👧 Parents Page"],
 }
@@ -362,55 +362,55 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() ==
         else:
             st.info("No report recorded for this child on the selected date yet.")
 
-        st.divider()
-        st.subheader("💬 Messages with Nursery Management & Teachers")
-        _ch_names = [v.get("name", "") for v in children.values() if v.get("name")]
-        _default_child = children[sel_cid]["name"] if sel_cid in children else (_ch_names[0] if _ch_names else "")
+    st.divider()
+    st.subheader("💬 Messages with Nursery Management & Teachers")
+    _ch_names = [v.get("name", "") for v in children.values() if v.get("name")]
+    _default_child = children[sel_cid]["name"] if sel_cid in children else (_ch_names[0] if _ch_names else "")
 
-        with st.form("parent_direct_msg_form", clear_on_submit=True):
-            c_m1, c_m2 = st.columns(2)
-            with c_m1:
-                _dest = st.selectbox("Send To", ["Nursery Management", "Teachers"])
-                _child_val = st.text_input("Child Name", value=_default_child, placeholder="Child name")
-            with c_m2:
-                _msg_txt = st.text_area("Message", placeholder="Write your message for nursery management or teachers...")
-            _send_clicked = st.form_submit_button("📩 Send Message")
-            if _send_clicked:
-                if _msg_txt.strip():
-                    _latest = Load_db()
-                    _latest.setdefault("messages", [])
-                    _latest["messages"].append({
-                        "to": "Nursery Management",
-                        "requested_for": _dest,
-                        "child": str(_child_val).strip(),
-                        "body": _msg_txt.strip(),
-                        "forwarded_to_teachers": False,
-                        "reply": "",
-                        "teacher_reply": ""
-                    })
-                    Save_db(_latest)
-                    st.session_state.db = _latest
-                    st.success("✅ Message sent!")
-                    st.rerun()
-                else:
-                    st.warning("Please write a message first.")
+    with st.form("parent_direct_msg_form", clear_on_submit=True):
+        c_m1, c_m2 = st.columns(2)
+        with c_m1:
+            _dest = st.selectbox("Send To", ["Nursery Management", "Teachers"])
+            _child_val = st.text_input("Child Name", value=_default_child, placeholder="Child name")
+        with c_m2:
+            _msg_txt = st.text_area("Message", placeholder="Write your message for nursery management or teachers...")
+        _send_clicked = st.form_submit_button("📩 Send Message")
+        if _send_clicked:
+            if _msg_txt.strip():
+                _latest = Load_db()
+                _latest.setdefault("messages", [])
+                _latest["messages"].append({
+                    "to": "Nursery Management",
+                    "requested_for": _dest,
+                    "child": str(_child_val).strip(),
+                    "body": _msg_txt.strip(),
+                    "forwarded_to_teachers": False,
+                    "reply": "",
+                    "teacher_reply": ""
+                })
+                Save_db(_latest)
+                st.session_state.db = _latest
+                st.success("✅ Message sent!")
+                st.rerun()
+            else:
+                st.warning("Please write a message first.")
 
-        st.markdown("**📜 Sent Messages & Replies**")
-        _parent_msgs = Load_db().get("messages", [])
-        if not _parent_msgs:
-            st.caption("No messages sent yet.")
-        else:
-            for _m in reversed(_parent_msgs):
-                _ch_tag = f" ({_m['child']})" if _m.get("child") else ""
-                _req_tag = f" — For: {_m['requested_for']}" if _m.get("requested_for") else ""
-                _st_tag = " | Forwarded to Teachers" if _m.get("forwarded_to_teachers") else " | With Management"
-                with st.container(border=True):
-                    st.markdown(f"**Message{_ch_tag}**{_req_tag}{_st_tag}")
-                    st.write(_m.get("body", ""))
-                    if _m.get("reply"):
-                        st.success(f"Nursery Reply: {_m['reply']}")
-                    if _m.get("teacher_reply"):
-                        st.info(f"Teacher Reply: {_m['teacher_reply']}")
+    st.markdown("**📜 Sent Messages & Replies**")
+    _parent_msgs = Load_db().get("messages", [])
+    if not _parent_msgs:
+        st.caption("No messages sent yet.")
+    else:
+        for _m in reversed(_parent_msgs):
+            _ch_tag = f" ({_m['child']})" if _m.get("child") else ""
+            _req_tag = f" — For: {_m['requested_for']}" if _m.get("requested_for") else ""
+            _st_tag = " | Forwarded to Teachers" if _m.get("forwarded_to_teachers") else " | With Management"
+            with st.container(border=True):
+                st.markdown(f"**Message{_ch_tag}**{_req_tag}{_st_tag}")
+                st.write(_m.get("body", ""))
+                if _m.get("reply"):
+                    st.success(f"Nursery Reply: {_m['reply']}")
+                if _m.get("teacher_reply"):
+                    st.info(f"Teacher Reply: {_m['teacher_reply']}")
 
 # Shared Management & Teacher Messaging Sections
 _msg_db = Load_db()
