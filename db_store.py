@@ -20,6 +20,7 @@ def Save_uploads(files, prefix):
 import os
 import sqlite3
 
+DATA_FILE = BASE_DIR / "data.json"
 _FALLBACK_DB = pathlib.Path(tempfile.gettempdir()) / "nursery_data.json"
 DB_FILE = BASE_DIR / "nursery.db"
 
