@@ -245,6 +245,7 @@ elif Page == "👩‍🏫 Teachers Page":
         st.subheader("4️⃣ Incident / Bump Note (Separate Section)")
         bump_note = st.text_area("Incident / Bump Note (If child got hurt or bumped)", placeholder="Example: Minor bump on forehead while playing; cold compress applied, child calm.")
         bump_photos = st.file_uploader("Upload Incident / Bump Photo (Optional)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key="bump_img")
+        bump_photos = st.file_uploader("Upload Incident / Bump Photo (Optional)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key="bump_img")
         st.divider()
         st.subheader(f"5️⃣ New This Month ({mkey})")
         mh1, mh2 = st.columns(2)
@@ -257,6 +258,7 @@ elif Page == "👩‍🏫 Teachers Page":
             saved_book_imgs = Save_uploads(book_photos, f"{sel_cid}_{rdate}_book_img")
             saved_book_vids = Save_uploads(book_videos, f"{sel_cid}_{rdate}_book_vid")
             saved_extra_imgs = Save_uploads(extra_photos, f"{sel_cid}_{rdate}_extra_img")
+            saved_bump_imgs = Save_uploads(bump_photos, f"{sel_cid}_{rdate}_bump_img")
             saved_bump_imgs = Save_uploads(bump_photos, f"{sel_cid}_{rdate}_bump_img")
             if act_name.strip():
                 al.Addactivity(rdate, act_name.strip(), act_cat)
@@ -391,6 +393,9 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() ==
                 mime="text/plain"
             )
 
+            for p_img in media_info.get("bump_photos", []):
+                if Path(p_img).exists():
+                    st.image(p_img, caption=f"Incident / Bump Photo — {Path(p_img).name}")
             for p_img in media_info.get("bump_photos", []):
                 if Path(p_img).exists():
                     st.image(p_img, caption=f"Incident / Bump Photo — {Path(p_img).name}")
