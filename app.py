@@ -216,6 +216,16 @@ elif Page == "👩‍🏫 Teachers Page":
 
         extra_photos = st.file_uploader("Upload Extra Photo (Meal / General)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key="extra_img")
         st.divider()
+        st.subheader("💤 Nap Time")
+        took_nap = st.radio("Did the child take a nap?", ["No", "Yes"], horizontal=True, key="nap_choice")
+        nap_from, nap_to = "", ""
+        if took_nap == "Yes":
+            n1, n2 = st.columns(2)
+            with n1:
+                nap_from = st.text_input("Nap Start Time", placeholder="e.g., 01:00 PM", key="nap_start_in")
+            with n2:
+                nap_to = st.text_input("Nap End Time", placeholder="e.g., 02:30 PM", key="nap_end_in")
+        st.divider()
         st.subheader("4️⃣ Incident / Bump Note (Separate Section)")
         bump_note = st.text_area("Incident / Bump Note (If child got hurt or bumped)", placeholder="Example: Minor bump on forehead while playing; cold compress applied, child calm.")
         st.divider()
@@ -270,6 +280,11 @@ elif Page == "👩‍🏫 Teachers Page":
             with redirect_stdout(buf):
                 dr.Showbydate(rdate)
             rep_final = buf.getvalue()
+            if took_nap == "Yes":
+                time_range = f" ({nap_from.strip()} - {nap_to.strip()})" if (nap_from.strip() or nap_to.strip()) else ""
+                rep_final += f"\n[Nap Time]\n- Took a nap: Yes{time_range}\n"
+            else:
+                rep_final += "\n[Nap Time]\n- Took a nap: No\n"
             if bump_note.strip():
                 rep_final += f"\n[Incident / Bump Note]\n- {bump_note.strip()}\n"
             _latest_db = Load_db()
