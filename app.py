@@ -75,6 +75,7 @@ Init_state()
 _role_pages = {
     "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "🆕 New Children Requests"],
     "teacher": ["👩‍🏫 Teachers Page"],
+    "assistant": ["👩‍🏫 Teachers Page"],
     "parent": ["👨‍👩‍👧 Parents Page"],
 }
 _allowed_pages = _role_pages.get(_role, ["👨‍👩‍👧 Parents Page"])
@@ -105,7 +106,11 @@ if Page == "👑 Nursery Owners (Children)":
         st.write(f"- **{info['name']}** | Class: {info.get('group') or '-'} | Bottles: {', '.join(info.get('bottle_colors', [])) or '-'} | Lunchbox: {', '.join(info.get('lunchbox_colors', [])) or '-'}")
 
 elif Page == "👩‍🏫 Teachers Page":
-    children = st.session_state.db["children"]
+    _all_ch = st.session_state.db["children"]
+    if str(_role).strip().lower() in ("teacher", "assistant") and active_class:
+        children = {k: v for k, v in _all_ch.items() if str(v.get("group", "")).strip().lower() == str(active_class).strip().lower()} or _all_ch
+    else:
+        children = _all_ch
     if not children:
         st.warning("Please add a child first from the Nursery Owners page.")
     else:
@@ -251,7 +256,9 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() ==
     fresh_db.setdefault("messages", [])
     st.session_state.db = fresh_db
 
-    children = fresh_db["children"]
+    _pch = fresh_db["children"]
+    _ac = str(session_info.get("child_name", "")).strip().lower()
+    children = ({k: v for k, v in _pch.items() if _ac in str(v.get("name", "")).strip().lower() or str(v.get("name", "")).strip().lower() in _ac} if _ac else _pch) or _pch
     sel_cid = None
     if not children:
         st.info("No children registered yet.")
