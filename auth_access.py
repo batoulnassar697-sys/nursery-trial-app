@@ -228,10 +228,7 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                 new_role = st.selectbox("Account Role", ["parent", "teacher", "assistant"], format_func=lambda r: ROLE_LABELS[r])
                 new_classes = st.multiselect("Assigned Classes", config["classes"], default=[sel_cls] if sel_cls in config["classes"] else [])
                 if st.form_submit_button("Create Account"):
-                    child_clean = (new_child or "").strip()
                     un_clean = (new_un or "").strip().lower()
-                    if new_role == "parent" and not un_clean and child_clean:
-                        un_clean = _child_to_username(child_clean, config["users"])
                     if not un_clean or not (new_pw or "").strip():
                         st.error("Please enter username and password.")
                     elif un_clean in config["users"]:
@@ -248,16 +245,25 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                         st.success(f"Account '{un_clean}' created.")
                         st.rerun()
 
-            st.markdown("**Edit User Classes & Child Link**")
+            st.markdown("**Manage Teachers, Assistants & Parents**")
             changed = False
             for un, ud in list(config["users"].items()):
                 if ud.get("role") in ("owner", "admin"):
                     continue
                 cur = [c for c in ud.get("classes", []) if c in config["classes"]]
-                ch = st.multiselect(f"{ud.get('name', un)} ({un} - {ud.get('role')})", config["classes"], default=cur, key=f"perm_{un}")
-                if ch != cur:
-                    ud["classes"] = ch
-                    changed = True
+                u_col1, u_col2 = st.columns([4, 1])
+                with u_col1:
+                    ch = st.multiselect(f"{ud.get('name', un)} ({un} - {ud.get('role')})", config["classes"], default=cur, key=f"perm_{un}")
+                    if ch != cur:
+                        ud["classes"] = ch
+                        changed = True
+                with u_col2:
+                    st.write("")
+                    if st.button("Delete", key=f"del_user_{un}"):
+                        config["users"].pop(un, None)
+                        save_access_config(config)
+                        st.success(f"Deleted user '{un}'.")
+                        st.rerun()
 
             if st.button("Save User Changes", key="save_perms_btn") and changed:
                 save_access_config(config)

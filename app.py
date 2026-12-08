@@ -101,8 +101,41 @@ if Page == "👑 Nursery Owners (Children)":
             st.rerun()
     st.divider()
     st.markdown("### Registered Children")
-    for cid, info in st.session_state.db["children"].items():
-        st.write(f"- **{info['name']}** | Class: {info.get('group') or '-'} | Bottles: {', '.join(info.get('bottle_colors', [])) or '-'} | Lunchbox: {', '.join(info.get('lunchbox_colors', [])) or '-'}")
+    _mgr_db = Load_db()
+    _mgr_db.setdefault("children", {})
+    for cid, info in list(_mgr_db["children"].items()):
+        with st.container(border=True):
+            st.markdown(f"**{info.get('name', cid)}** — Class: `{info.get('group') or '-'}`")
+            ec1, ec2, ec3 = st.columns(3)
+            with ec1:
+                upd_name = st.text_input("Child Name", value=info.get("name", ""), key=f"ch_name_{cid}")
+            with ec2:
+                upd_grp = st.text_input("Class / Group", value=info.get("group", ""), key=f"ch_grp_{cid}")
+            with ec3:
+                upd_bot = st.text_input("Bottles", value=", ".join(info.get("bottle_colors", [])), key=f"ch_bot_{cid}")
+            upd_lun = st.text_input("Lunchboxes", value=", ".join(info.get("lunchbox_colors", [])), key=f"ch_lun_{cid}")
+            b_save, b_del = st.columns(2)
+            with b_save:
+                if st.button("Save Child", key=f"save_ch_{cid}"):
+                    _cur_db = Load_db()
+                    _cur_db.setdefault("children", {})
+                    if cid in _cur_db["children"]:
+                        _cur_db["children"][cid]["name"] = upd_name.strip() or info.get("name", cid)
+                        _cur_db["children"][cid]["group"] = upd_grp.strip()
+                        _cur_db["children"][cid]["bottle_colors"] = [x.strip() for x in upd_bot.split(",") if x.strip()]
+                        _cur_db["children"][cid]["lunchbox_colors"] = [x.strip() for x in upd_lun.split(",") if x.strip()]
+                        Save_db(_cur_db)
+                        st.session_state.db = _cur_db
+                        st.success("Child updated.")
+                        st.rerun()
+            with b_del:
+                if st.button("Delete Child", key=f"del_ch_{cid}"):
+                    _cur_db = Load_db()
+                    _cur_db.setdefault("children", {}).pop(cid, None)
+                    Save_db(_cur_db)
+                    st.session_state.db = _cur_db
+                    st.success("Child deleted.")
+                    st.rerun()
 
 elif Page == "👩‍🏫 Teachers Page":
     _all_ch = st.session_state.db["children"]
