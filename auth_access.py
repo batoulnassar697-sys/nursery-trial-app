@@ -1,22 +1,28 @@
-import hashlib, json
+import hashlib, json, os
 from pathlib import Path
 import streamlit as st
 
 BASE_DIR = Path(__file__).resolve().parent
 ACCESS_FILE = BASE_DIR / "access_config.json"
 APPS_FILE = BASE_DIR / "applications.json"
-ROLE_LABELS = {"owner": "Owner", "teacher": "Teacher", "parent": "Parent"}
+ROLE_LABELS = {
+    "owner": "Owner",
+    "teacher": "Teacher",
+    "assistant": "Assistant",
+    "parent": "Parent",
+}
 
 def _hash_password(password: str) -> str:
     return hashlib.sha256((password or "").strip().encode("utf-8")).hexdigest()
 
 def _build_default_config() -> dict:
+    classes = ["Class A", "Class B", "Baby Class"]
     return {
-        "classes": ["Class A", "Class B", "Baby Class"],
+        "classes": classes,
         "users": {
-            "owner": {"name": "Owner", "password_hash": _hash_password("123"), "role": "owner", "classes": ["Class A", "Class B", "Baby Class"], "child_name": ""},
+            "owner": {"name": "Owner", "password_hash": _hash_password("123"), "role": "owner", "classes": list(classes), "child_name": ""},
             "teacher_a1": {"name": "Teacher A1", "password_hash": _hash_password("111"), "role": "teacher", "classes": ["Class A"], "child_name": ""},
-            "teacher_a2": {"name": "Teacher A2", "password_hash": _hash_password("1234"), "role": "teacher", "classes": ["Class A"], "child_name": ""},
+            "assistant_a1": {"name": "Assistant A1", "password_hash": _hash_password("112"), "role": "assistant", "classes": ["Class A"], "child_name": ""},
             "teacher_b1": {"name": "Teacher B1", "password_hash": _hash_password("1234"), "role": "teacher", "classes": ["Class B"], "child_name": ""},
             "parent_1": {"name": "Parent Omar", "password_hash": _hash_password("222"), "role": "parent", "classes": ["Class A"], "child_name": "Omar"},
         },
@@ -36,6 +42,13 @@ def load_access_config() -> dict:
 
 def save_access_config(config: dict) -> None:
     ACCESS_FILE.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        from db_store import Save_db, Load_db
+        db = Load_db()
+        db["access_config"] = config
+        Save_db(db)
+    except Exception:
+        pass
 
 def load_applications() -> list:
     if APPS_FILE.exists():
@@ -112,44 +125,101 @@ def require_login(config: dict) -> str | None:
     return None
 
 def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
+    config.setdefault("classes", ["Class A", "Class B", "Baby Class"])
+    config.setdefault("users", {})
     rec = config["users"][username]
-    role = "owner" if rec.get("role", "teacher") in ("owner", "admin") else rec.get("role", "teacher")
+    raw_role = str(rec.get("role", "teacher")).strip().lower()
+    role = "owner" if raw_role in ("owner", "admin") else raw_role
+    if role not in ROLE_LABELS:
+        role = "teacher"
+
     st.sidebar.markdown(f"**Name:** {rec.get('name', username)}")
     st.sidebar.markdown(f"**Role:** {ROLE_LABELS.get(role, role)}")
+    if role == "parent" and rec.get("child_name"):
+        st.sidebar.markdown(f"**Child:** {rec.get('child_name')}")
+
     if st.sidebar.button("Logout", key="main_sidebar_logout_btn"):
         st.session_state.pop("auth_user", None)
         st.rerun()
+
     allowed = config["classes"] if role == "owner" else [c for c in rec.get("classes", []) if c in config["classes"]]
+    if role == "parent" and not allowed and config["classes"]:
+        allowed = [config["classes"][0]]
     if not allowed:
         st.warning("No classes assigned.")
         st.stop()
+
     sel_cls = st.sidebar.selectbox("Class / Page", allowed, key="main_sidebar_class_select")
+
     if role == "owner":
-        with st.expander("Manage Classes & Teacher Access (Owner)"):
-            changed = False
-            for un, ud in config["users"].items():
-                if ud.get("role") in ("owner", "admin"):
-                    continue
-                cur = [c for c in ud.get("classes", []) if c in config["classes"]]
-                ch = st.multiselect(f"{ud.get('name', un)} ({un})", config["classes"], default=cur, key=f"perm_{un}")
-                if ch != cur:
-                    ud["classes"] = ch
-                    changed = True
+        with st.expander("Manage Classes & Accounts (Owner)"):
             nc = st.text_input("Add New Class", key="new_class_input").strip()
-            if st.button("Save Changes", key="save_perms_btn"):
+            if st.button("Add Class", key="add_class_btn"):
                 if nc and nc not in config["classes"]:
                     config["classes"].append(nc)
                     for ud in config["users"].values():
                         if ud.get("role") in ("owner", "admin"):
                             ud["classes"] = list(config["classes"])
-                    changed = True
-                if changed:
                     save_access_config(config)
-                    st.success("Saved.")
+                    st.success(f"Class '{nc}' added.")
                     st.rerun()
+
+            st.markdown("**Create New Account (Parent / Teacher / Assistant)**")
+            with st.form("create_user_form", clear_on_submit=True):
+                new_un = st.text_input("Username")
+                new_name = st.text_input("Display Name")
+                new_pw = st.text_input("Password", type="password")
+                new_role = st.selectbox("Account Role", ["parent", "teacher", "assistant"], format_func=lambda r: ROLE_LABELS[r])
+                new_classes = st.multiselect("Assigned Classes", config["classes"], default=[sel_cls] if sel_cls in config["classes"] else [])
+                new_child = st.text_input("Child Name (for Parent)")
+                if st.form_submit_button("Create Account"):
+                    un_clean = (new_un or "").strip().lower()
+                    if not un_clean or not (new_pw or "").strip():
+                        st.error("Please enter username and password.")
+                    elif un_clean in config["users"]:
+                        st.error("Username already exists.")
+                    else:
+                        config["users"][un_clean] = {
+                            "name": (new_name or un_clean).strip(),
+                            "password_hash": _hash_password(new_pw),
+                            "role": new_role,
+                            "classes": new_classes if new_classes else list(config["classes"][:1]),
+                            "child_name": (new_child or "").strip() if new_role == "parent" else "",
+                        }
+                        save_access_config(config)
+                        st.success(f"Account '{un_clean}' created.")
+                        st.rerun()
+
+            st.markdown("**Edit User Classes & Child Link**")
+            changed = False
+            for un, ud in list(config["users"].items()):
+                if ud.get("role") in ("owner", "admin"):
+                    continue
+                cur = [c for c in ud.get("classes", []) if c in config["classes"]]
+                ch = st.multiselect(f"{ud.get('name', un)} ({un} - {ud.get('role')})", config["classes"], default=cur, key=f"perm_{un}")
+                if ch != cur:
+                    ud["classes"] = ch
+                    changed = True
+                if ud.get("role") == "parent":
+                    cur_child = ud.get("child_name", "")
+                    upd_child = st.text_input(f"Child for {un}", value=cur_child, key=f"child_link_{un}").strip()
+                    if upd_child != cur_child:
+                        ud["child_name"] = upd_child
+                        changed = True
+            if st.button("Save User Changes", key="save_perms_btn") and changed:
+                save_access_config(config)
+                st.success("Saved.")
+                st.rerun()
+
         apps = load_applications()
         if apps:
             with st.expander(f"New Applications ({len(apps)})"):
                 for item in apps:
                     st.write(f"- **{item.get('child_name') or item.get('name')}** | Age: {item.get('age', '')} | Phone: {item.get('phone', '')}")
-    return {"username": username, "role": role, "class_name": sel_cls, "child_name": rec.get("child_name", "")}
+
+    return {
+        "username": username,
+        "role": role,
+        "class_name": sel_cls,
+        "child_name": rec.get("child_name", ""),
+    }
