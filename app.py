@@ -261,42 +261,12 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() ==
     if not children:
         st.info("No children registered yet.")
     else:
-        typed_name = st.text_input(
-            "Enter Your Child's Name",
-            placeholder="Type the child's full name"
-        ).strip()
-
-        sel_cid = None
-        if typed_name:
-            q = typed_name.casefold()
-            exact_matches = [
-                cid for cid, info in children.items()
-                if str(info.get("name", "")).strip().casefold() == q
-            ]
-            partial_matches = [
-                cid for cid, info in children.items()
-                if q in str(info.get("name", "")).strip().casefold()
-            ]
-            if len(exact_matches) == 1:
-                sel_cid = exact_matches[0]
-            elif len(exact_matches) > 1:
-                sel_cid = st.selectbox(
-                    "Multiple exact matches found — choose one",
-                    exact_matches,
-                    format_func=lambda k: f"{children[k].get('name', '')} ({children[k].get('group', '')})"
-                )
-            elif len(partial_matches) == 1:
-                sel_cid = partial_matches[0]
-            elif len(partial_matches) > 1:
-                sel_cid = st.selectbox(
-                    "Multiple matching names found — choose one",
-                    partial_matches,
-                    format_func=lambda k: f"{children[k].get('name', '')} ({children[k].get('group', '')})"
-                )
-            else:
-                st.warning("No child found with that name. Please check the spelling.")
-        else:
-            st.info("Please enter your child's name above to view their report.")
+        cids = list(children.keys())
+        sel_cid = cids[0] if len(cids) == 1 else st.selectbox(
+            "Select Child",
+            cids,
+            format_func=lambda k: f"{children[k].get('name', '')} ({children[k].get('group', '')})"
+        )
 
     if sel_cid:
         picked = st.date_input("Select Report Date")
