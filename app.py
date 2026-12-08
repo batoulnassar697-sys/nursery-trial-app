@@ -48,9 +48,78 @@ def Save_uploads(files, prefix):
         saved_paths.append(str(target))
     return saved_paths
 
+import os
+import sqlite3
+
 _FALLBACK_DB = pathlib.Path(tempfile.gettempdir()) / "nursery_data.json"
+DB_FILE = BASE_DIR / "nursery.db"
+
+def _get_pg_url():
+    try:
+        if "DATABASE_URL" in st.secrets:
+            return str(st.secrets["DATABASE_URL"]).strip()
+    except Exception:
+        pass
+    return os.environ.get("DATABASE_URL", "").strip()
+
+def _get_pg_conn():
+    import psycopg2
+    url = _get_pg_url()
+    if not url:
+        return None
+    if "sslmode=" not in url:
+        sep = "&" if "?" in url else "?"
+        url = f"{url}{sep}sslmode=require"
+    conn = psycopg2.connect(url, connect_timeout=10)
+    with conn.cursor() as cur:
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS app_state (
+                id INTEGER PRIMARY KEY,
+                payload TEXT NOT NULL
+            )
+        """)
+    conn.commit()
+    return conn
+
+def _get_sqlite_conn():
+    conn = sqlite3.connect(str(DB_FILE), check_same_thread=False)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS app_state (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            payload TEXT NOT NULL
+        )
+    """)
+    conn.commit()
+    return conn
 
 def Load_db():
+    st.session_state.setdefault("db_last_error", "")
+    if _get_pg_url():
+        try:
+            conn = _get_pg_conn()
+            if conn:
+                with conn:
+                    with conn.cursor() as cur:
+                        cur.execute("SELECT payload FROM app_state WHERE id = 1")
+                        row = cur.fetchone()
+                        if row and row[0]:
+                            data = json.loads(row[0])
+                            if isinstance(data, dict):
+                                st.session_state["db_last_error"] = ""
+                                return data
+        except Exception as exc:
+            st.session_state["db_last_error"] = f"PG Load error: {exc}"
+
+    try:
+        with _get_sqlite_conn() as conn:
+            row = conn.execute("SELECT payload FROM app_state WHERE id = 1").fetchone()
+            if row and row[0]:
+                data = json.loads(row[0])
+                if isinstance(data, dict):
+                    return data
+    except Exception:
+        pass
+
     for candidate in (DATA_FILE, _FALLBACK_DB):
         if candidate.exists():
             try:
@@ -63,6 +132,32 @@ def Load_db():
 
 def Save_db(db):
     payload = json.dumps(db, ensure_ascii=False, indent=2)
+    st.session_state.setdefault("db_last_error", "")
+
+    if _get_pg_url():
+        try:
+            conn = _get_pg_conn()
+            if conn:
+                with conn:
+                    with conn.cursor() as cur:
+                        cur.execute("""
+                            INSERT INTO app_state (id, payload) VALUES (1, %s)
+                            ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
+                        """, (payload,))
+                st.session_state["db_last_error"] = ""
+        except Exception as exc:
+            st.session_state["db_last_error"] = f"PG Save error: {exc}"
+
+    try:
+        with _get_sqlite_conn() as conn:
+            conn.execute("""
+                INSERT INTO app_state (id, payload) VALUES (1, ?)
+                ON CONFLICT(id) DO UPDATE SET payload = excluded.payload
+            """, (payload,))
+            conn.commit()
+    except Exception:
+        pass
+
     for target in (DATA_FILE, _FALLBACK_DB):
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
