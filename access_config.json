@@ -51,6 +51,15 @@
         "Class A"
       ],
       "child_name": "Omar"
+    },
+    "adm": {
+      "name": "adm",
+      "password_hash": "86f65e28a754e1a71b2df9403615a6c436c32c42a75a10d02813961b86f1e428",
+      "role": "parent",
+      "classes": [
+        "Class A"
+      ],
+      "child_name": "Adm"
     }
   }
 }
