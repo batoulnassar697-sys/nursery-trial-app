@@ -8,8 +8,11 @@ MEDIA_DIR = Path(__file__).resolve().parent / "uploaded_media"
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
 def Save_uploads(files, prefix):
+    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
     saved_paths = []
-    for f in (files or []):
+    for idx, f in enumerate(files or []):
+        raw_name = Path(getattr(f, "name", f"upload_{idx}")).name
+        target = MEDIA_DIR / f"{prefix}_{idx}_{raw_name}"
         target.write_bytes(f.getbuffer())
         saved_paths.append(str(target))
     return saved_paths
