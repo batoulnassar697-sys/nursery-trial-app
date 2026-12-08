@@ -20,7 +20,8 @@ _cfg = load_access_config()
 _u = require_login(_cfg)
 if not _u:
     with st.sidebar:
-        if _get_pg_url():
+        _pg_ok = bool(st.secrets.get("DATABASE_URL", "")) if hasattr(st, "secrets") else False
+        if _pg_ok:
             if st.session_state.get("db_last_error"):
                 st.error(st.session_state["db_last_error"])
             else:
