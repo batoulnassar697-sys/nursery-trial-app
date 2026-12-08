@@ -78,7 +78,12 @@ _role_pages = {
     "parent": ["👨‍👩‍👧 Parents Page"],
 }
 _allowed_pages = _role_pages.get(_role, ["👨‍👩‍👧 Parents Page"])
-Page = st.sidebar.radio("Select Page", _allowed_pages, key="role_filtered_page_radio")
+if "ui_lang" not in st.session_state:
+    st.session_state.ui_lang = "English"
+ui_lang = st.sidebar.radio("🌐 Language / اللغة", ["English", "العربية"], index=0 if st.session_state.ui_lang == "English" else 1, key="ui_lang_radio")
+st.session_state.ui_lang = ui_lang
+_is_ar = (ui_lang == "العربية")
+Page = st.sidebar.radio("Select Page / اختر الصفحة", _allowed_pages, key="role_filtered_page_radio")
 
 if Page == "👑 Nursery Owners (Children)":
     st.subheader("Add & Manage Children")
@@ -216,35 +221,40 @@ elif Page == "👩‍🏫 Teachers Page":
 
         extra_photos = st.file_uploader("Upload Extra Photo (Meal / General)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key="extra_img")
         st.divider()
-        st.subheader("💤 Nap Time")
-        took_nap = st.radio("Did the child take a nap?", ["No", "Yes"], horizontal=True, key="nap_choice")
+        st.subheader("💤 القيلولة (Nap Time)" if _is_ar else "💤 Nap Time")
+        _nap_opts = ["لا", "نعم"] if _is_ar else ["No", "Yes"]
+        took_nap_raw = st.radio("هل أخذ الطفل قيلولة؟" if _is_ar else "Did the child take a nap?", _nap_opts, horizontal=True, key="nap_choice")
+        took_nap_yes = took_nap_raw in ("Yes", "نعم")
         nap_from, nap_to = "", ""
-        if took_nap == "Yes":
+        if took_nap_yes:
             n1, n2 = st.columns(2)
             with n1:
-                nap_from = st.text_input("Nap Start Time", placeholder="e.g., 01:00 PM", key="nap_start_in")
+                nap_from = st.text_input("وقت بداية القيلولة" if _is_ar else "Nap Start Time", placeholder="مثال: 01:00 م" if _is_ar else "e.g., 01:00 PM", key="nap_start_in")
             with n2:
-                nap_to = st.text_input("Nap End Time", placeholder="e.g., 02:30 PM", key="nap_end_in")
+                nap_to = st.text_input("وقت نهاية القيلولة" if _is_ar else "Nap End Time", placeholder="مثال: 02:30 م" if _is_ar else "e.g., 02:30 PM", key="nap_end_in")
         st.divider()
-        st.subheader("🚻 Toilet")
-        used_toilet = st.radio("Toilet / Diaper check today?", ["No", "Yes"], horizontal=True, key="toilet_choice")
+        st.subheader("🚻 التويلت (Toilet)" if _is_ar else "🚻 Toilet")
+        _t_check_opts = ["لا", "نعم"] if _is_ar else ["No", "Yes"]
+        used_toilet_raw = st.radio("هل تم دخول التويلت / تغيير اليوم؟" if _is_ar else "Toilet / Diaper check today?", _t_check_opts, horizontal=True, key="toilet_choice")
+        used_toilet_yes = used_toilet_raw in ("Yes", "نعم")
         toilet_type, toilet_times, urine_times, stool_times = "None", 0, 0, 0
-        if used_toilet == "Yes":
+        if used_toilet_yes:
             t1, t2 = st.columns(2)
             with t1:
-                toilet_type = st.selectbox("Type", ["Urine", "Stool", "Both"], key="toilet_type_sel")
+                _t_types = ["يورن (Urine)", "ستول (Stool)", "الاتنين (Both)"] if _is_ar else ["Urine", "Stool", "Both"]
+                toilet_type = st.selectbox("النوع" if _is_ar else "Type", _t_types, key="toilet_type_sel")
             with t2:
-                toilet_times = st.number_input("How many times?", min_value=1, max_value=20, value=1, step=1, key="toilet_times_num")
-            if toilet_type == "Both":
+                toilet_times = st.number_input("كم مرة؟" if _is_ar else "How many times?", min_value=1, max_value=20, value=1, step=1, key="toilet_times_num")
+            if toilet_type in ("Both", "الاتنين (Both)"):
                 tb1, tb2 = st.columns(2)
                 with tb1:
-                    urine_times = st.number_input("Urine times", min_value=0, max_value=20, value=1, step=1, key="urine_times_num")
+                    urine_times = st.number_input("عدد مرات اليورن" if _is_ar else "Urine times", min_value=0, max_value=20, value=1, step=1, key="urine_times_num")
                 with tb2:
-                    stool_times = st.number_input("Stool times", min_value=0, max_value=20, value=1, step=1, key="stool_times_num")
+                    stool_times = st.number_input("عدد مرات الستول" if _is_ar else "Stool times", min_value=0, max_value=20, value=1, step=1, key="stool_times_num")
         st.divider()
-        st.subheader("4️⃣ Incident / Bump Note (Separate Section)")
-        bump_note = st.text_area("Incident / Bump Note (If child got hurt or bumped)", placeholder="Example: Minor bump on forehead while playing; cold compress applied, child calm.")
-        bump_photos = st.file_uploader("Upload Incident / Bump Photo (Optional)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key=f"incident_bump_photo_{sel_cid}_{rdate}")
+        st.subheader("4️⃣ ملاحظة وصورة خبطة أو تعويره" if _is_ar else "4️⃣ Incident / Bump Note (Separate Section)")
+        bump_note = st.text_area("ملاحظة خبطة أو تعويره (إن وجدت)" if _is_ar else "Incident / Bump Note (If child got hurt or bumped)", placeholder="مثال: خبطة بسيطة في الجبهة أثناء اللعب وتم عمل كمادات." if _is_ar else "Example: Minor bump on forehead while playing; cold compress applied, child calm.")
+        bump_photos = st.file_uploader("رفع صورة للخبطة أو التعويره (اختياري)" if _is_ar else "Upload Incident / Bump Photo (Optional)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key=f"incident_bump_photo_{sel_cid}_{rdate}")
         bump_photos = st.file_uploader("Upload Incident / Bump Photo (Optional)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key=f"incident_bump_photo_{sel_cid}_{rdate}")
         st.divider()
         st.subheader(f"5️⃣ New This Month ({mkey})")
@@ -300,21 +310,38 @@ elif Page == "👩‍🏫 Teachers Page":
             with redirect_stdout(buf):
                 dr.Showbydate(rdate)
             rep_final = buf.getvalue()
-            if took_nap == "Yes":
-                time_range = f" ({nap_from.strip()} - {nap_to.strip()})" if (nap_from.strip() or nap_to.strip()) else ""
-                rep_final += f"\n[Nap Time]\n- Took a nap: Yes{time_range}\n"
-            else:
-                rep_final += "\n[Nap Time]\n- Took a nap: No\n"
-            if used_toilet == "Yes":
-                if toilet_type == "Both":
-                    total_t = int(urine_times) + int(stool_times)
-                    rep_final += f"\n[Toilet]\n- Used toilet: Yes (Both — {total_t} times total: Urine {int(urine_times)}, Stool {int(stool_times)})\n"
+            if _is_ar:
+                if took_nap_yes:
+                    time_range = f" (من {nap_from.strip()} إلى {nap_to.strip()})" if (nap_from.strip() or nap_to.strip()) else ""
+                    rep_final += f"\n[القيلولة]\n- أخذ قيلولة: نعم{time_range}\n"
                 else:
-                    rep_final += f"\n[Toilet]\n- Used toilet: Yes ({toilet_type} — {int(toilet_times)} times)\n"
+                    rep_final += "\n[القيلولة]\n- أخذ قيلولة: لا\n"
+                if used_toilet_yes:
+                    if toilet_type in ("Both", "الاتنين (Both)"):
+                        total_t = int(urine_times) + int(stool_times)
+                        rep_final += f"\n[التويلت]\n- دخول التويلت: نعم (الاتنين — الإجمالي {total_t} مرات: يورن {int(urine_times)}، ستول {int(stool_times)})\n"
+                    else:
+                        rep_final += f"\n[التويلت]\n- دخول التويلت: نعم ({toilet_type} — {int(toilet_times)} مرة)\n"
+                else:
+                    rep_final += "\n[التويلت]\n- دخول التويلت: لا\n"
+                if bump_note.strip():
+                    rep_final += f"\n[ملاحظة خبطة أو تعويره]\n- {bump_note.strip()}\n"
             else:
-                rep_final += "\n[Toilet]\n- Used toilet: No\n"
-            if bump_note.strip():
-                rep_final += f"\n[Incident / Bump Note]\n- {bump_note.strip()}\n"
+                if took_nap_yes:
+                    time_range = f" ({nap_from.strip()} - {nap_to.strip()})" if (nap_from.strip() or nap_to.strip()) else ""
+                    rep_final += f"\n[Nap Time]\n- Took a nap: Yes{time_range}\n"
+                else:
+                    rep_final += "\n[Nap Time]\n- Took a nap: No\n"
+                if used_toilet_yes:
+                    if toilet_type in ("Both", "الاتنين (Both)"):
+                        total_t = int(urine_times) + int(stool_times)
+                        rep_final += f"\n[Toilet]\n- Used toilet: Yes (Both — {total_t} times total: Urine {int(urine_times)}, Stool {int(stool_times)})\n"
+                    else:
+                        rep_final += f"\n[Toilet]\n- Used toilet: Yes ({toilet_type} — {int(toilet_times)} times)\n"
+                else:
+                    rep_final += "\n[Toilet]\n- Used toilet: No\n"
+                if bump_note.strip():
+                    rep_final += f"\n[Incident / Bump Note]\n- {bump_note.strip()}\n"
             _latest_db = Load_db()
             _latest_db.setdefault("reports", {}).setdefault(sel_cid, {})[rdate] = rep_final
             _latest_db.setdefault("media", {}).setdefault(sel_cid, {})[rdate] = {"booklet_photos": saved_book_imgs, "activity_videos": saved_act_vids, "booklet_videos": saved_book_vids, "extra_photos": saved_extra_imgs, "bump_photos": saved_bump_imgs}
