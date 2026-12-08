@@ -226,6 +226,22 @@ elif Page == "👩‍🏫 Teachers Page":
             with n2:
                 nap_to = st.text_input("Nap End Time", placeholder="e.g., 02:30 PM", key="nap_end_in")
         st.divider()
+        st.subheader("🚻 Toilet")
+        used_toilet = st.radio("Toilet / Diaper check today?", ["No", "Yes"], horizontal=True, key="toilet_choice")
+        toilet_type, toilet_times, urine_times, stool_times = "None", 0, 0, 0
+        if used_toilet == "Yes":
+            t1, t2 = st.columns(2)
+            with t1:
+                toilet_type = st.selectbox("Type", ["Urine", "Stool", "Both"], key="toilet_type_sel")
+            with t2:
+                toilet_times = st.number_input("How many times?", min_value=1, max_value=20, value=1, step=1, key="toilet_times_num")
+            if toilet_type == "Both":
+                tb1, tb2 = st.columns(2)
+                with tb1:
+                    urine_times = st.number_input("Urine times", min_value=0, max_value=20, value=1, step=1, key="urine_times_num")
+                with tb2:
+                    stool_times = st.number_input("Stool times", min_value=0, max_value=20, value=1, step=1, key="stool_times_num")
+        st.divider()
         st.subheader("4️⃣ Incident / Bump Note (Separate Section)")
         bump_note = st.text_area("Incident / Bump Note (If child got hurt or bumped)", placeholder="Example: Minor bump on forehead while playing; cold compress applied, child calm.")
         st.divider()
@@ -285,6 +301,14 @@ elif Page == "👩‍🏫 Teachers Page":
                 rep_final += f"\n[Nap Time]\n- Took a nap: Yes{time_range}\n"
             else:
                 rep_final += "\n[Nap Time]\n- Took a nap: No\n"
+            if used_toilet == "Yes":
+                if toilet_type == "Both":
+                    total_t = int(urine_times) + int(stool_times)
+                    rep_final += f"\n[Toilet]\n- Used toilet: Yes (Both — {total_t} times total: Urine {int(urine_times)}, Stool {int(stool_times)})\n"
+                else:
+                    rep_final += f"\n[Toilet]\n- Used toilet: Yes ({toilet_type} — {int(toilet_times)} times)\n"
+            else:
+                rep_final += "\n[Toilet]\n- Used toilet: No\n"
             if bump_note.strip():
                 rep_final += f"\n[Incident / Bump Note]\n- {bump_note.strip()}\n"
             _latest_db = Load_db()
