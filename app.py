@@ -244,6 +244,7 @@ elif Page == "👩‍🏫 Teachers Page":
         st.divider()
         st.subheader("4️⃣ Incident / Bump Note (Separate Section)")
         bump_note = st.text_area("Incident / Bump Note (If child got hurt or bumped)", placeholder="Example: Minor bump on forehead while playing; cold compress applied, child calm.")
+        bump_photos = st.file_uploader("Upload Incident / Bump Photo (Optional)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key="bump_img")
         st.divider()
         st.subheader(f"5️⃣ New This Month ({mkey})")
         mh1, mh2 = st.columns(2)
@@ -256,6 +257,7 @@ elif Page == "👩‍🏫 Teachers Page":
             saved_book_imgs = Save_uploads(book_photos, f"{sel_cid}_{rdate}_book_img")
             saved_book_vids = Save_uploads(book_videos, f"{sel_cid}_{rdate}_book_vid")
             saved_extra_imgs = Save_uploads(extra_photos, f"{sel_cid}_{rdate}_extra_img")
+            saved_bump_imgs = Save_uploads(bump_photos, f"{sel_cid}_{rdate}_bump_img")
             if act_name.strip():
                 al.Addactivity(rdate, act_name.strip(), act_cat)
                 al.Setstatus(rdate, act_name.strip(), act_done)
@@ -313,7 +315,7 @@ elif Page == "👩‍🏫 Teachers Page":
                 rep_final += f"\n[Incident / Bump Note]\n- {bump_note.strip()}\n"
             _latest_db = Load_db()
             _latest_db.setdefault("reports", {}).setdefault(sel_cid, {})[rdate] = rep_final
-            _latest_db.setdefault("media", {}).setdefault(sel_cid, {})[rdate] = {"booklet_photos": saved_book_imgs, "activity_videos": saved_act_vids, "booklet_videos": saved_book_vids, "extra_photos": saved_extra_imgs}
+            _latest_db.setdefault("media", {}).setdefault(sel_cid, {})[rdate] = {"booklet_photos": saved_book_imgs, "activity_videos": saved_act_vids, "booklet_videos": saved_book_vids, "extra_photos": saved_extra_imgs, "bump_photos": saved_bump_imgs}
             Save_db(_latest_db)
             st.session_state.db = _latest_db
             st.success("Daily report, notes & media saved successfully!")
@@ -389,6 +391,9 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() ==
                 mime="text/plain"
             )
 
+            for p_img in media_info.get("bump_photos", []):
+                if Path(p_img).exists():
+                    st.image(p_img, caption=f"Incident / Bump Photo — {Path(p_img).name}")
             for p_img in media_info.get("booklet_photos", []) + media_info.get("extra_photos", []):
                 if Path(p_img).exists():
                     st.image(p_img, caption=Path(p_img).name)
