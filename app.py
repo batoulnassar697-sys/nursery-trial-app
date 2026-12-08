@@ -165,6 +165,16 @@ def Save_db(db):
         except Exception:
             continue
 
+
+with st.sidebar:
+    if _get_pg_url():
+        if st.session_state.get("db_last_error"):
+            st.error(st.session_state["db_last_error"])
+        else:
+            st.caption("PG Status: Connected via DATABASE_URL")
+    else:
+        st.warning("PG Status: DATABASE_URL missing (using local/temp fallback)")
+
 def Init_state():
     if "db" not in st.session_state:
         st.session_state.db = Load_db()
@@ -204,10 +214,14 @@ if Page == "👑 Nursery Owners (Children)":
             cbottles = st.text_input("Bottle Colors (comma-separated)", placeholder="Blue, Pink")
             clunch = st.text_input("Lunchbox Color(s) (comma-separated)", placeholder="Green")
         if st.form_submit_button("Add Child") and cname.strip():
-            cid = f"{cname.strip()}_{len(st.session_state.db['children'])+1}"
-            st.session_state.db["children"][cid] = {"name": cname.strip(), "group": cgroup.strip(), "bottle_colors": [x.strip() for x in cbottles.split(",") if x.strip()], "lunchbox_colors": [x.strip() for x in clunch.split(",") if x.strip()]}
-            Save_db(st.session_state.db)
+            _latest_db = Load_db()
+            _latest_db.setdefault("children", {})
+            cid = f"{cname.strip()}_{len(_latest_db['children'])+1}"
+            _latest_db["children"][cid] = {"name": cname.strip(), "group": cgroup.strip(), "bottle_colors": [x.strip() for x in cbottles.split(",") if x.strip()], "lunchbox_colors": [x.strip() for x in clunch.split(",") if x.strip()]}
+            Save_db(_latest_db)
+            st.session_state.db = _latest_db
             st.success(f"Added child: {cname.strip()}")
+            st.rerun()
     st.divider()
     st.markdown("### Registered Children")
     for cid, info in st.session_state.db["children"].items():
@@ -344,10 +358,13 @@ elif Page == "👩‍🏫 Teachers Page":
             rep_final = buf.getvalue()
             if bump_note.strip():
                 rep_final += f"\n[Incident / Bump Note]\n- {bump_note.strip()}\n"
-            st.session_state.db["reports"].setdefault(sel_cid, {})[rdate] = rep_final
-            st.session_state.db["media"].setdefault(sel_cid, {})[rdate] = {"booklet_photos": saved_book_imgs, "activity_videos": saved_act_vids, "booklet_videos": saved_book_vids, "extra_photos": saved_extra_imgs}
-            Save_db(st.session_state.db)
+            _latest_db = Load_db()
+            _latest_db.setdefault("reports", {}).setdefault(sel_cid, {})[rdate] = rep_final
+            _latest_db.setdefault("media", {}).setdefault(sel_cid, {})[rdate] = {"booklet_photos": saved_book_imgs, "activity_videos": saved_act_vids, "booklet_videos": saved_book_vids, "extra_photos": saved_extra_imgs}
+            Save_db(_latest_db)
+            st.session_state.db = _latest_db
             st.success("Daily report, notes & media saved successfully!")
+            st.rerun()
 
 elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() == "parent":
     fresh_db = Load_db()
