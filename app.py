@@ -62,15 +62,13 @@ def _get_pg_url():
         pass
     return os.environ.get("DATABASE_URL", "").strip()
 
-def _get_pg_conn():
+@st.cache_resource
+def _cached_pg_conn(url: str):
     import psycopg2
-    url = _get_pg_url()
-    if not url:
-        return None
     if "sslmode=" not in url:
         sep = "&" if "?" in url else "?"
         url = f"{url}{sep}sslmode=require"
-    conn = psycopg2.connect(url, connect_timeout=10)
+    conn = psycopg2.connect(url, connect_timeout=8)
     with conn.cursor() as cur:
         cur.execute("""
             CREATE TABLE IF NOT EXISTS app_state (
@@ -81,8 +79,29 @@ def _get_pg_conn():
     conn.commit()
     return conn
 
+def _get_pg_conn():
+    url = _get_pg_url()
+    if not url:
+        return None
+    conn = _cached_pg_conn(url)
+    try:
+        if conn.closed != 0:
+            _cached_pg_conn.clear()
+            conn = _cached_pg_conn(url)
+        else:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+            conn.commit()
+    except Exception:
+        _cached_pg_conn.clear()
+        conn = _cached_pg_conn(url)
+    return conn
+
+@st.cache_resource
 def _get_sqlite_conn():
-    conn = sqlite3.connect(str(DB_FILE), check_same_thread=False)
+    conn = sqlite3.connect(str(DB_FILE), check_same_thread=False, timeout=15.0)
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
     conn.execute("""
         CREATE TABLE IF NOT EXISTS app_state (
             id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -92,31 +111,38 @@ def _get_sqlite_conn():
     conn.commit()
     return conn
 
+@st.cache_data(ttl=5, show_spinner=False)
+def _cached_pg_read() -> str:
+    conn = _get_pg_conn()
+    if not conn:
+        return ""
+    with conn.cursor() as cur:
+        cur.execute("SELECT payload FROM app_state WHERE id = 1")
+        row = cur.fetchone()
+    conn.commit()
+    return row[0] if (row and row[0]) else ""
+
 def Load_db():
     st.session_state.setdefault("db_last_error", "")
     if _get_pg_url():
         try:
-            conn = _get_pg_conn()
-            if conn:
-                with conn:
-                    with conn.cursor() as cur:
-                        cur.execute("SELECT payload FROM app_state WHERE id = 1")
-                        row = cur.fetchone()
-                        if row and row[0]:
-                            data = json.loads(row[0])
-                            if isinstance(data, dict):
-                                st.session_state["db_last_error"] = ""
-                                return data
+            raw = _cached_pg_read()
+            if raw:
+                data = json.loads(raw)
+                if isinstance(data, dict):
+                    st.session_state["db_last_error"] = ""
+                    return data
         except Exception as exc:
+            _cached_pg_read.clear()
             st.session_state["db_last_error"] = f"PG Load error: {exc}"
 
     try:
-        with _get_sqlite_conn() as conn:
-            row = conn.execute("SELECT payload FROM app_state WHERE id = 1").fetchone()
-            if row and row[0]:
-                data = json.loads(row[0])
-                if isinstance(data, dict):
-                    return data
+        conn = _get_sqlite_conn()
+        row = conn.execute("SELECT payload FROM app_state WHERE id = 1").fetchone()
+        if row and row[0]:
+            data = json.loads(row[0])
+            if isinstance(data, dict):
+                return data
     except Exception:
         pass
 
@@ -131,30 +157,38 @@ def Load_db():
     return {}
 
 def Save_db(db):
-    payload = json.dumps(db, ensure_ascii=False, indent=2)
+    payload = json.dumps(db, ensure_ascii=False, separators=(",", ":"))
     st.session_state.setdefault("db_last_error", "")
 
     if _get_pg_url():
         try:
             conn = _get_pg_conn()
             if conn:
-                with conn:
-                    with conn.cursor() as cur:
-                        cur.execute("""
-                            INSERT INTO app_state (id, payload) VALUES (1, %s)
-                            ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
-                        """, (payload,))
+                with conn.cursor() as cur:
+                    cur.execute("SELECT id FROM app_state WHERE id = 1 FOR UPDATE")
+                    cur.execute("""
+                        INSERT INTO app_state (id, payload) VALUES (1, %s)
+                        ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
+                    """, (payload,))
+                conn.commit()
+                _cached_pg_read.clear()
                 st.session_state["db_last_error"] = ""
         except Exception as exc:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            _cached_pg_conn.clear()
+            _cached_pg_read.clear()
             st.session_state["db_last_error"] = f"PG Save error: {exc}"
 
     try:
-        with _get_sqlite_conn() as conn:
-            conn.execute("""
-                INSERT INTO app_state (id, payload) VALUES (1, ?)
-                ON CONFLICT(id) DO UPDATE SET payload = excluded.payload
-            """, (payload,))
-            conn.commit()
+        conn = _get_sqlite_conn()
+        conn.execute("""
+            INSERT INTO app_state (id, payload) VALUES (1, ?)
+            ON CONFLICT(id) DO UPDATE SET payload = excluded.payload
+        """, (payload,))
+        conn.commit()
     except Exception:
         pass
 
@@ -164,16 +198,6 @@ def Save_db(db):
             target.write_text(payload, encoding="utf-8")
         except Exception:
             continue
-
-
-with st.sidebar:
-    if _get_pg_url():
-        if st.session_state.get("db_last_error"):
-            st.error(st.session_state["db_last_error"])
-        else:
-            st.caption("PG Status: Connected via DATABASE_URL")
-    else:
-        st.warning("PG Status: DATABASE_URL missing (using local/temp fallback)")
 
 def Init_state():
     if "db" not in st.session_state:
