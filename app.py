@@ -19,6 +19,14 @@ from auth_access import load_access_config, render_access_sidebar_and_admin, req
 _cfg = load_access_config()
 _u = require_login(_cfg)
 if not _u:
+    with st.sidebar:
+        if _get_pg_url():
+            if st.session_state.get("db_last_error"):
+                st.error(st.session_state["db_last_error"])
+            else:
+                st.caption("PG Status: Connected via DATABASE_URL")
+        else:
+            st.warning("PG Status: DATABASE_URL missing (using local/temp fallback)")
     st.stop()
 session_info = render_access_sidebar_and_admin(_cfg, _u)
 active_class = session_info["class_name"]
