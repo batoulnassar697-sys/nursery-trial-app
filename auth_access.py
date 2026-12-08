@@ -1,4 +1,4 @@
-import hashlib, json, os
+import hashlib, json, os, re
 from pathlib import Path
 import streamlit as st
 
@@ -11,6 +11,17 @@ ROLE_LABELS = {
     "assistant": "Assistant",
     "parent": "Parent",
 }
+
+def _child_to_username(child_name: str, existing_users: dict) -> str:
+    base = re.sub(r"[^\w]+", "_", (child_name or "").strip().lower(), flags=re.UNICODE).strip("_")
+    if not base:
+        base = "parent_child"
+    candidate = base
+    idx = 2
+    while candidate in existing_users:
+        candidate = f"{base}_{idx}"
+        idx += 1
+    return candidate
 
 def _hash_password(password: str) -> str:
     return hashlib.sha256((password or "").strip().encode("utf-8")).hexdigest()
@@ -65,8 +76,20 @@ def save_application(entry: dict) -> None:
     apps.append(entry)
     APPS_FILE.write_text(json.dumps(apps, ensure_ascii=False, indent=2), encoding="utf-8")
 
+def _resolve_login_key(config: dict, identifier: str) -> str:
+    raw = (identifier or "").strip().lower()
+    users = config.get("users", {})
+    if raw in users:
+        return raw
+    for uname, urec in users.items():
+        if str(urec.get("role", "")).strip().lower() == "parent":
+            cname = str(urec.get("child_name", "")).strip().lower()
+            if cname and cname == raw:
+                return uname
+    return raw
+
 def _verify_credentials(config: dict, username: str, password: str) -> tuple[bool, str]:
-    u = (username or "").strip().lower()
+    u = _resolve_login_key(config, username)
     rec = config.get("users", {}).get(u)
     if not rec:
         return False, "Username not found."
@@ -117,7 +140,7 @@ def require_login(config: dict) -> str | None:
     if ok_btn:
         ok, err = _verify_credentials(config, u, p)
         if ok:
-            st.session_state["auth_user"] = u.strip().lower()
+            st.session_state["auth_user"] = _resolve_login_key(config, u)
             st.rerun()
         else:
             st.error(err)
@@ -173,9 +196,12 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                 new_classes = st.multiselect("Assigned Classes", config["classes"], default=[sel_cls] if sel_cls in config["classes"] else [])
                 new_child = st.text_input("Child Name (for Parent)")
                 if st.form_submit_button("Create Account"):
+                    child_clean = (new_child or "").strip()
                     un_clean = (new_un or "").strip().lower()
+                    if new_role == "parent" and not un_clean and child_clean:
+                        un_clean = _child_to_username(child_clean, config["users"])
                     if not un_clean or not (new_pw or "").strip():
-                        st.error("Please enter username and password.")
+                        st.error("Please enter username (or child name for parent) and password.")
                     elif un_clean in config["users"]:
                         st.error("Username already exists.")
                     else:
