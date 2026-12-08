@@ -255,7 +255,7 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() ==
     st.session_state.db = fresh_db
 
     _pch = fresh_db["children"]
-    _ac = str(session_info.get("child_name", "")).strip().lower()
+    _ac = str(session_info.get("child_name") or session_info.get("username", "")).replace("_", " ").strip().lower()
     children = ({k: v for k, v in _pch.items() if _ac in str(v.get("name", "")).strip().lower() or str(v.get("name", "")).strip().lower() in _ac} if _ac else _pch) or _pch
     sel_cid = None
     if not children:

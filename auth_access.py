@@ -23,6 +23,11 @@ def _child_to_username(child_name: str, existing_users: dict) -> str:
         idx += 1
     return candidate
 
+def _username_to_child_guess(username: str) -> str:
+    clean = re.sub(r"^parent[_\s-]+", "", (username or "").strip().lower())
+    clean = re.sub(r"[_\s]+", " ", clean).strip()
+    return clean.title() if clean else ""
+
 def _hash_password(password: str) -> str:
     return hashlib.sha256((password or "").strip().encode("utf-8")).hexdigest()
 
@@ -194,14 +199,13 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                 new_pw = st.text_input("Password", type="password")
                 new_role = st.selectbox("Account Role", ["parent", "teacher", "assistant"], format_func=lambda r: ROLE_LABELS[r])
                 new_classes = st.multiselect("Assigned Classes", config["classes"], default=[sel_cls] if sel_cls in config["classes"] else [])
-                new_child = st.text_input("Child Name (for Parent)")
                 if st.form_submit_button("Create Account"):
                     child_clean = (new_child or "").strip()
                     un_clean = (new_un or "").strip().lower()
                     if new_role == "parent" and not un_clean and child_clean:
                         un_clean = _child_to_username(child_clean, config["users"])
                     if not un_clean or not (new_pw or "").strip():
-                        st.error("Please enter username (or child name for parent) and password.")
+                        st.error("Please enter username and password.")
                     elif un_clean in config["users"]:
                         st.error("Username already exists.")
                     else:
@@ -210,7 +214,7 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                             "password_hash": _hash_password(new_pw),
                             "role": new_role,
                             "classes": new_classes if new_classes else list(config["classes"][:1]),
-                            "child_name": (new_child or "").strip() if new_role == "parent" else "",
+                            "child_name": _username_to_child_guess(un_clean) if new_role == "parent" else "",
                         }
                         save_access_config(config)
                         st.success(f"Account '{un_clean}' created.")
@@ -226,12 +230,7 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                 if ch != cur:
                     ud["classes"] = ch
                     changed = True
-                if ud.get("role") == "parent":
-                    cur_child = ud.get("child_name", "")
-                    upd_child = st.text_input(f"Child for {un}", value=cur_child, key=f"child_link_{un}").strip()
-                    if upd_child != cur_child:
-                        ud["child_name"] = upd_child
-                        changed = True
+
             if st.button("Save User Changes", key="save_perms_btn") and changed:
                 save_access_config(config)
                 st.success("Saved.")
@@ -243,9 +242,10 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                 for item in apps:
                     st.write(f"- **{item.get('child_name') or item.get('name')}** | Age: {item.get('age', '')} | Phone: {item.get('phone', '')}")
 
+    derived_child = rec.get("child_name") or (_username_to_child_guess(username) if role == "parent" else "")
     return {
         "username": username,
         "role": role,
         "class_name": sel_cls,
-        "child_name": rec.get("child_name", ""),
+        "child_name": derived_child,
     }
