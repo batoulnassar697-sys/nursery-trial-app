@@ -192,6 +192,34 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                     st.success(f"Class '{nc}' added.")
                     st.rerun()
 
+            if config["classes"]:
+                st.markdown("**Edit or Delete Existing Class**")
+                target_cls = st.selectbox("Select Class to Edit/Delete", config["classes"], key="edit_del_class_sel")
+                renamed_cls = st.text_input("New Class Name", value=target_cls, key="rename_class_input").strip()
+                c_ren, c_del = st.columns(2)
+                with c_ren:
+                    if st.button("Rename Class", key="rename_class_btn"):
+                        if renamed_cls and renamed_cls != target_cls and renamed_cls not in config["classes"]:
+                            idx_c = config["classes"].index(target_cls)
+                            config["classes"][idx_c] = renamed_cls
+                            for ud in config["users"].values():
+                                if isinstance(ud.get("classes"), list):
+                                    ud["classes"] = [renamed_cls if x == target_cls else x for x in ud["classes"]]
+                            save_access_config(config)
+                            st.success(f"Renamed '{target_cls}' to '{renamed_cls}'.")
+                            st.rerun()
+                with c_del:
+                    if st.button("Delete Class", key="delete_class_btn"):
+                        config["classes"] = [x for x in config["classes"] if x != target_cls]
+                        if not config["classes"]:
+                            config["classes"] = ["General Class"]
+                        for ud in config["users"].values():
+                            if isinstance(ud.get("classes"), list):
+                                ud["classes"] = [x for x in ud["classes"] if x != target_cls]
+                        save_access_config(config)
+                        st.success(f"Deleted class '{target_cls}'.")
+                        st.rerun()
+
             st.markdown("**Create New Account (Parent / Teacher / Assistant)**")
             with st.form("create_user_form", clear_on_submit=True):
                 new_un = st.text_input("Username")
