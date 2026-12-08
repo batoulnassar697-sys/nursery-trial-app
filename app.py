@@ -255,7 +255,6 @@ elif Page == "👩‍🏫 Teachers Page":
         st.subheader("4️⃣ ملاحظة وصورة خبطة أو تعويره" if _is_ar else "4️⃣ Incident / Bump Note (Separate Section)")
         bump_note = st.text_area("ملاحظة خبطة أو تعويره (إن وجدت)" if _is_ar else "Incident / Bump Note (If child got hurt or bumped)", placeholder="مثال: خبطة بسيطة في الجبهة أثناء اللعب وتم عمل كمادات." if _is_ar else "Example: Minor bump on forehead while playing; cold compress applied, child calm.")
         bump_photos = st.file_uploader("رفع صورة للخبطة أو التعويره (اختياري)" if _is_ar else "Upload Incident / Bump Photo (Optional)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key=f"incident_bump_photo_{sel_cid}_{rdate}")
-        bump_photos = st.file_uploader("Upload Incident / Bump Photo (Optional)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key=f"incident_bump_photo_{sel_cid}_{rdate}")
         st.divider()
         st.subheader(f"5️⃣ New This Month ({mkey})")
         mh1, mh2 = st.columns(2)
