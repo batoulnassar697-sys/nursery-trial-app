@@ -2,11 +2,13 @@ package com.missmamy.nursery
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
@@ -15,9 +17,13 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
 
@@ -25,7 +31,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var updatePromptShown = false
+
     private val targetUrl = "https://nursery-trial-app-26fiyd9uqy4opldwm9c7ee.streamlit.app/?lang=ar"
+    private val versionJsonUrl = "https://raw.githubusercontent.com/batoulnassar697-sys/nursery-trial-app/main/version.json"
 
     private fun isWifiConnected(): Boolean {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -33,6 +42,44 @@ class MainActivity : AppCompatActivity() {
         val caps = cm.getNetworkCapabilities(activeNetwork) ?: return false
         return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    private fun checkForApkUpdateOnWifi() {
+        if (!isWifiConnected() || updatePromptShown) return
+
+        Thread {
+            try {
+                val conn = (URL(versionJsonUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 6000
+                    readTimeout = 6000
+                    requestMethod = "GET"
+                }
+                if (conn.responseCode == HttpURLConnection.HTTP_OK) {
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    val json = JSONObject(body)
+                    val remoteCode = json.optInt("versionCode", BuildConfig.VERSION_CODE)
+                    val apkUrl = json.optString("apk_url", "").trim()
+
+                    if (remoteCode > BuildConfig.VERSION_CODE && apkUrl.startsWith("http")) {
+                        runOnUiThread {
+                            if (!updatePromptShown) {
+                                updatePromptShown = true
+                                Toast.makeText(
+                                    this,
+                                    "يوجد تحديث جديد للتطبيق على Wi-Fi، جاري فتح التحميل...",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl))
+                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                startActivity(intent)
+                            }
+                        }
+                    }
+                }
+                conn.disconnect()
+            } catch (_: Exception) {
+            }
+        }.start()
     }
 
     private fun injectCleanAppCss(view: WebView?) {
@@ -99,6 +146,7 @@ class MainActivity : AppCompatActivity() {
                         swipeRefresh.isRefreshing = true
                         webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
                         webView.reload()
+                        checkForApkUpdateOnWifi()
                     }
                 }
             }
@@ -159,6 +207,7 @@ class MainActivity : AppCompatActivity() {
         swipeRefresh.setOnRefreshListener {
             webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
             webView.reload()
+            checkForApkUpdateOnWifi()
         }
         swipeRefresh.addView(webView)
 
@@ -180,6 +229,7 @@ class MainActivity : AppCompatActivity() {
                 swipeRefresh.isRefreshing = true
                 webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
                 webView.reload()
+                checkForApkUpdateOnWifi()
             }
         }
 
@@ -188,6 +238,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(rootLayout)
 
         registerWifiAutoRefresh()
+        checkForApkUpdateOnWifi()
     }
 
     override fun onDestroy() {
