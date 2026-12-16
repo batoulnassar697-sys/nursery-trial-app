@@ -23,6 +23,66 @@ def _is_ar_now() -> bool:
 
 st.set_page_config(page_title="الحضانة | Nursery App", layout="wide")
 
+
+st.markdown(
+    """
+    <style>
+        .stApp {
+            background: linear-gradient(180deg, #f8fafc 0%, #eef6ff 55%, #fff9f2 100%);
+        }
+        [data-testid="stForm"], [data-testid="stExpander"], .stAlert {
+            background-color: rgba(255, 255, 255, 0.88);
+            border-radius: 12px;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# === Miss Mamy British Academy Branding ===
+import base64 as _mm_b64
+from pathlib import Path as _MmPath
+
+_mm_dir = _MmPath(__file__).resolve().parent
+_mm_bg_file = _mm_dir / "bg.jpg"
+_mm_logo_file = _mm_dir / "logo.jpg"
+
+if _mm_bg_file.exists():
+    _mm_bg_encoded = _mm_b64.b64encode(_mm_bg_file.read_bytes()).decode("utf-8")
+    st.markdown(
+        f"""
+        <style>
+            .stApp {{
+                background-image: url("data:image/jpeg;base64,{_mm_bg_encoded}");
+                background-size: cover;
+                background-position: center top;
+                background-attachment: fixed;
+                background-repeat: no-repeat;
+            }}
+            [data-testid="stForm"], [data-testid="stExpander"], .stAlert {{
+                background-color: rgba(255, 255, 255, 0.90) !important;
+                border-radius: 14px !important;
+            }}
+            [data-testid="stSidebar"] {{
+                background-color: rgba(255, 255, 255, 0.92) !important;
+            }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+if _mm_logo_file.exists():
+    _mm_logo_encoded = _mm_b64.b64encode(_mm_logo_file.read_bytes()).decode("utf-8")
+    st.markdown(
+        f"""
+        <div style="display:flex; justify-content:center; margin: 4px 0 12px 0;">
+            <img src="data:image/jpeg;base64,{_mm_logo_encoded}" alt="Miss Mamy British Academy" style="max-width: 340px; width: 85%; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.08);" />
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
 if "ui_lang" not in st.session_state:
     _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
     if _qp_lang in ("en", "english"):
