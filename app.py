@@ -83,6 +83,24 @@ if _mm_logo_file.exists():
         unsafe_allow_html=True,
     )
 
+
+st.markdown(
+    """
+    <style>
+        .stApp, .stApp p, .stApp span, .stApp label, .stApp li,
+        .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
+        [data-testid="stMarkdownContainer"], [data-testid="stWidgetLabel"],
+        [data-testid="stSidebar"] p, [data-testid="stSidebar"] span, [data-testid="stSidebar"] label {
+            color: #111827 !important;
+        }
+        .stApp input, .stApp textarea, .stApp select {
+            color: #111827 !important;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 if "ui_lang" not in st.session_state:
     _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
     if _qp_lang in ("en", "english"):
