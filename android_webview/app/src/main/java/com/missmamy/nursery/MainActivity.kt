@@ -36,6 +36,26 @@ class MainActivity : AppCompatActivity() {
     private val targetUrl = "https://nursery-trial-app-26fiyd9uqy4opldwm9c7ee.streamlit.app/?lang=ar"
     private val versionJsonUrl = "https://raw.githubusercontent.com/batoulnassar697-sys/nursery-trial-app/main/version.json"
 
+    
+    private fun getCurrentVersionCode(): Int {
+        return try {
+            val pInfo = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                pInfo.longVersionCode.toInt()
+            } else {
+                @Suppress("DEPRECATION")
+                pInfo.versionCode
+            }
+        } catch (_: Exception) {
+            1
+        }
+    }
+
     private fun isWifiConnected(): Boolean {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val activeNetwork = cm.activeNetwork ?: return false
@@ -57,10 +77,10 @@ class MainActivity : AppCompatActivity() {
                 if (conn.responseCode == HttpURLConnection.HTTP_OK) {
                     val body = conn.inputStream.bufferedReader().use { it.readText() }
                     val json = JSONObject(body)
-                    val remoteCode = json.optInt("versionCode", BuildConfig.VERSION_CODE)
+                    val remoteCode = json.optInt("versionCode", getCurrentVersionCode())
                     val apkUrl = json.optString("apk_url", "").trim()
 
-                    if (remoteCode > BuildConfig.VERSION_CODE && apkUrl.startsWith("http")) {
+                    if (remoteCode > getCurrentVersionCode() && apkUrl.startsWith("http")) {
                         runOnUiThread {
                             if (!updatePromptShown) {
                                 updatePromptShown = true
