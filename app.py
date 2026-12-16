@@ -101,6 +101,36 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+st.markdown(
+    """
+    <style>
+        .stApp hr, [data-testid="stMarkdownContainer"] hr {
+            display: none !important;
+            border: none !important;
+        }
+        [data-testid="stMarkdownContainer"] {
+            border: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
+        }
+        [data-testid="stForm"], [data-testid="stExpander"] {
+            border: none !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04) !important;
+        }
+        @media (max-width: 768px) {
+            .stApp, .stApp p, .stApp span, .stApp label, .stApp li,
+            .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
+            [data-testid="stMarkdownContainer"], [data-testid="stWidgetLabel"] {
+                color: #111827 !important;
+                border-bottom: none !important;
+            }
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 if "ui_lang" not in st.session_state:
     _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
     if _qp_lang in ("en", "english"):
