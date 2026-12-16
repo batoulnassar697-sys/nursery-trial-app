@@ -13,3 +13,4 @@ data.json
 media/
 uploaded_media/
 uploads/
+*.apk
