@@ -274,6 +274,61 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+st.markdown(
+    """
+    <style>
+        @media (max-width: 768px) {
+            /* إخفاء السايدبار بالكامل على الموبايل عندما يكون مغلقاً أو مضغوطاً */
+            section[data-testid="stSidebar"],
+            [data-testid="stSidebar"] {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                height: 100vh !important;
+                z-index: 999990 !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+            section[data-testid="stSidebar"][aria-expanded="false"],
+            [data-testid="stSidebar"][aria-expanded="false"] {
+                display: none !important;
+                width: 0 !important;
+                min-width: 0 !important;
+                max-width: 0 !important;
+                transform: translateX(-100%) !important;
+                opacity: 0 !important;
+                pointer-events: none !important;
+            }
+            section[data-testid="stSidebar"][aria-expanded="true"],
+            [data-testid="stSidebar"][aria-expanded="true"] {
+                display: block !important;
+                width: 82vw !important;
+                min-width: 240px !important;
+                max-width: 320px !important;
+                transform: translateX(0) !important;
+                opacity: 1 !important;
+                pointer-events: auto !important;
+                background-color: rgba(255, 255, 255, 0.97) !important;
+            }
+            /* إزالة أي خط عمودي أو حدود فاصلة في الهيدر أو الحاويات */
+            header[data-testid="stHeader"],
+            [data-testid="stToolbar"],
+            [data-testid="stDecoration"],
+            .main .block-container {
+                border-left: none !important;
+                border-right: none !important;
+                box-shadow: none !important;
+            }
+            [data-testid="stDecoration"] {
+                display: none !important;
+            }
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 if "ui_lang" not in st.session_state:
     _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
     if _qp_lang in ("en", "english"):
