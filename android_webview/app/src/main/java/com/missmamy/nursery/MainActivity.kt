@@ -112,15 +112,17 @@ class MainActivity : AppCompatActivity() {
                 style.innerHTML = `
                     header[data-testid="stHeader"],
                     footer,
-                    .viewerBadge_container__r5tak,
-                    .styles_viewerBadge__1yB5_,
                     [data-testid="stToolbar"],
                     [data-testid="stDecoration"],
                     [data-testid="stStatusWidget"],
+                    [class*="viewerBadge"],
+                    a[href*="github.com"],
                     #MainMenu {
                         display: none !important;
                         visibility: hidden !important;
                         height: 0 !important;
+                        opacity: 0 !important;
+                        pointer-events: none !important;
                     }
                     .stApp, [data-testid="stAppViewContainer"], .main, .block-container {
                         background-color: #FFFFFF !important;
