@@ -20,17 +20,30 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private val targetUrl = "https://nursery-trial-app-26fiyd9uqy4opldwm9c7ee.streamlit.app/?lang=ar"
 
-    private fun injectBeigeWhiteBoxesCss(view: WebView?) {
+    private fun injectCleanAppCss(view: WebView?) {
         val css = """
             (function() {
-                var styleId = 'miss-mamy-beige-boxes-style';
+                var styleId = 'miss-mamy-clean-app-style';
                 if (document.getElementById(styleId)) return;
                 var style = document.createElement('style');
                 style.id = styleId;
                 style.innerHTML = `
+                    header[data-testid="stHeader"],
+                    footer,
+                    .viewerBadge_container__r5tak,
+                    .styles_viewerBadge__1yB5_,
+                    [data-testid="stToolbar"],
+                    [data-testid="stDecoration"],
+                    [data-testid="stStatusWidget"],
+                    #MainMenu {
+                        display: none !important;
+                        visibility: hidden !important;
+                        height: 0 !important;
+                    }
                     .stApp, [data-testid="stAppViewContainer"], .main, .block-container {
                         background-color: #FFFFFF !important;
                         color: #1F2937 !important;
+                        padding-top: 0.75rem !important;
                     }
                     [data-testid="stVerticalBlockBorderWrapper"],
                     [data-testid="stExpander"],
@@ -95,7 +108,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     swipeRefresh.isRefreshing = false
-                    injectBeigeWhiteBoxesCss(view)
+                    injectCleanAppCss(view)
                 }
             }
             webChromeClient = WebChromeClient()
