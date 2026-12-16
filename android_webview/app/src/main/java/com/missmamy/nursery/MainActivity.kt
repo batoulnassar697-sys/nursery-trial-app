@@ -1,7 +1,12 @@
 package com.missmamy.nursery
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
@@ -18,7 +23,17 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
+    private var connectivityManager: ConnectivityManager? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private val targetUrl = "https://nursery-trial-app-26fiyd9uqy4opldwm9c7ee.streamlit.app/?lang=ar"
+
+    private fun isWifiConnected(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val activeNetwork = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(activeNetwork) ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
 
     private fun injectCleanAppCss(view: WebView?) {
         val css = """
@@ -69,6 +84,32 @@ class MainActivity : AppCompatActivity() {
         view?.evaluateJavascript(css, null)
     }
 
+    private fun registerWifiAutoRefresh() {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        connectivityManager = cm
+        val request = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                runOnUiThread {
+                    if (::webView.isInitialized && isWifiConnected()) {
+                        swipeRefresh.isRefreshing = true
+                        webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
+                        webView.reload()
+                    }
+                }
+            }
+        }
+        networkCallback = cb
+        try {
+            cm.registerNetworkCallback(request, cb)
+        } catch (_: Exception) {
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,7 +141,7 @@ class MainActivity : AppCompatActivity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
-            settings.cacheMode = WebSettings.LOAD_DEFAULT
+            settings.cacheMode = if (isWifiConnected()) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_CACHE_ELSE_NETWORK
             settings.mediaPlaybackRequiresUserGesture = false
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
 
@@ -116,6 +157,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         swipeRefresh.setOnRefreshListener {
+            webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
             webView.reload()
         }
         swipeRefresh.addView(webView)
@@ -136,6 +178,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = params
             setOnClickListener {
                 swipeRefresh.isRefreshing = true
+                webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
                 webView.reload()
             }
         }
@@ -143,6 +186,18 @@ class MainActivity : AppCompatActivity() {
         rootLayout.addView(swipeRefresh)
         rootLayout.addView(refreshFab)
         setContentView(rootLayout)
+
+        registerWifiAutoRefresh()
+    }
+
+    override fun onDestroy() {
+        networkCallback?.let { cb ->
+            try {
+                connectivityManager?.unregisterNetworkCallback(cb)
+            } catch (_: Exception) {
+            }
+        }
+        super.onDestroy()
     }
 
     @Deprecated("Deprecated in Java")
