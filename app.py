@@ -11,6 +11,8 @@ import io, json
 from pathlib import Path
 from contextlib import redirect_stdout
 import streamlit as st
+from dev_lock import enforce_app_lock_or_stop
+
 from models import Activitylog, Bookletlog, Circletimelog, Meallog, Monthlyhighlightslog, Dailyreport, ChildRegistry
 
 PARENT_FOOD_NOTE = "Note: No sweets or fruits are served during breakfast; they are served in snacks after lunch."
@@ -22,6 +24,8 @@ def _is_ar_now() -> bool:
     return st.session_state.get("ui_lang", "العربية") == "العربية"
 
 st.set_page_config(page_title="الحضانة | Nursery App", layout="wide")
+enforce_app_lock_or_stop()
+
 
 
 st.markdown(
