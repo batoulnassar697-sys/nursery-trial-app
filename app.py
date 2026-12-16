@@ -81,7 +81,7 @@ session_info = render_access_sidebar_and_admin(_cfg, _u)
 active_class = session_info["class_name"]
 _role = session_info.get("role", "teacher")
 
-st.markdown("<link rel=\"manifest\" href=\"manifest.json\"><meta name=\"theme-color\" content=\"#ff4b4b\">", unsafe_allow_html=True)
+st.markdown("<link rel=\"manifest\" href=\"manifest.json\"><link rel=\"apple-touch-icon\" href=\"icon.png\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-title\" content=\"الحضانة\"><meta name=\"theme-color\" content=\"#ff4b4b\">", unsafe_allow_html=True)
 if "sw_registered" not in st.session_state:
     st.session_state.sw_registered = True
     st.iframe("<script>if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update())); }</script>", height=1)
