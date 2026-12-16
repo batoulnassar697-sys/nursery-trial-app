@@ -11,6 +11,7 @@ import io, json
 from pathlib import Path
 from contextlib import redirect_stdout
 import streamlit as st
+import streamlit.components.v1 as _st_components
 from dev_lock import enforce_app_lock_or_stop
 
 from models import Activitylog, Bookletlog, Circletimelog, Meallog, Monthlyhighlightslog, Dailyreport, ChildRegistry
@@ -24,6 +25,31 @@ def _is_ar_now() -> bool:
     return st.session_state.get("ui_lang", "العربية") == "العربية"
 
 st.set_page_config(page_title="الحضانة | Nursery App", layout="wide")
+
+st.markdown(
+    """
+    <style>
+        header[data-testid="stHeader"],
+        [data-testid="stToolbar"],
+        [data-testid="stDecoration"],
+        [data-testid="stStatusWidget"],
+        [class*="viewerBadge"],
+        [class*="stActionButton"],
+        a[href*="github.com"],
+        a[title*="GitHub" i],
+        button[title*="GitHub" i] {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            width: 0 !important;
+            height: 0 !important;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 enforce_app_lock_or_stop()
 
 
@@ -432,7 +458,7 @@ _role = session_info.get("role", "teacher")
 st.markdown("<link rel=\"manifest\" href=\"manifest.json\"><link rel=\"apple-touch-icon\" href=\"icon.png\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-title\" content=\"الحضانة\"><meta name=\"theme-color\" content=\"#ff4b4b\">", unsafe_allow_html=True)
 if "sw_registered" not in st.session_state:
     st.session_state.sw_registered = True
-    st.iframe("<script>if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update())); }</script>", height=1)
+    _st_components.html("<script>if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update())); }</script>", height=1)
 
 st.title("🏫 الحضانة | Nursery App" if st.session_state.get("ui_lang", "العربية") == "العربية" else "🏫 Nursery App")
 BASE_DIR = Path("/home/mariam/nursery_app")
@@ -976,57 +1002,57 @@ elif "Admission" in Page or "التقديم" in Page or "تسجيل" in Page:
                             missing = []
                             if not child_full_name.strip():
                                 missing.append("Child Full Name")
-                                if not child_age.strip():
-                                    missing.append("Child Age")
-                                    if not address_area.strip():
-                                        missing.append("Home Address / Area")
-                                        if not phone_number.strip():
-                                            missing.append("Phone Number")
-                                            if not pickup_time.strip():
-                                                missing.append("Preferred Pick-up Time")
-                                                if not birth_cert_files:
-                                                    missing.append("Child Birth Certificate")
-                                                    if not father_id_files:
-                                                        missing.append("Father National ID Photo")
-                                                        if not mother_id_files:
-                                                            missing.append("Mother National ID Photo")
+                            if not child_age.strip():
+                                missing.append("Child Age")
+                            if not address_area.strip():
+                                missing.append("Home Address / Area")
+                            if not phone_number.strip():
+                                missing.append("Phone Number")
+                            if not pickup_time.strip():
+                                missing.append("Preferred Pick-up Time")
+                            if not birth_cert_files:
+                                missing.append("Child Birth Certificate")
+                            if not father_id_files:
+                                missing.append("Father National ID Photo")
+                            if not mother_id_files:
+                                missing.append("Mother National ID Photo")
 
-                                                            if missing:
-                                                                st.error(_bi("يرجى إكمال جميع الحقول المطلوبة قبل الإرسال: ", "Please complete all required fields before submitting: ") + ", ".join(missing))
-                                                            else:
-                                                                def _save_adm_uploads(up_list, prefix):
-                                                                    saved_paths = []
-                                                                    for idx_f, uf in enumerate(up_list):
-                                                                        safe_child = re.sub(r'[^A-Za-z0-9_-]+', '_', child_full_name.strip())
-                                                                        out_p = Path("uploads/admissions") / f"{safe_child}_{prefix}_{idx_f}_{uf.name}"
-                                                                        out_p.write_bytes(uf.getbuffer())
-                                                                        saved_paths.append(str(out_p))
-                                                                        return saved_paths
+                            if missing:
+                                st.error(_bi("يرجى إكمال جميع الحقول المطلوبة قبل الإرسال: ", "Please complete all required fields before submitting: ") + ", ".join(missing))
+                            else:
+                                def _save_adm_uploads(up_list, prefix):
+                                    saved_paths = []
+                                    for idx_f, uf in enumerate(up_list):
+                                        safe_child = re.sub(r'[^A-Za-z0-9_-]+', '_', child_full_name.strip())
+                                        out_p = Path("uploads/admissions") / f"{safe_child}_{prefix}_{idx_f}_{uf.name}"
+                                        out_p.write_bytes(uf.getbuffer())
+                                        saved_paths.append(str(out_p))
+                                    return saved_paths
 
-                                                                        record = {
-                                                                        "child_name": child_full_name.strip(),
-                                                                        "age": child_age.strip(),
-                                                                        "address": address_area.strip(),
-                                                                        "bus_needed": bus_needed,
-                                                                        "pickup_time": pickup_time.strip(),
-                                                                        "phone": phone_number.strip(),
-                                                                        "notes": notes_adm.strip(),
-                                                                        "birth_cert": _save_adm_uploads(birth_cert_files, "birth"),
-                                                                        "father_id": _save_adm_uploads(father_id_files, "father_id"),
-                                                                        "mother_id": _save_adm_uploads(mother_id_files, "mother_id"),
-                                                                        "death_cert": _save_adm_uploads(death_cert_files, "death_cert") if death_cert_files else [],
-                                                                        "status": "Pending Contact (Working Days 9 AM - 4 PM)"
-                                                                        }
+                                record = {
+                                    "child_name": child_full_name.strip(),
+                                    "age": child_age.strip(),
+                                    "address": address_area.strip(),
+                                    "bus_needed": bus_needed,
+                                    "pickup_time": pickup_time.strip(),
+                                    "phone": phone_number.strip(),
+                                    "notes": notes_adm.strip(),
+                                    "birth_cert": _save_adm_uploads(birth_cert_files, "birth"),
+                                    "father_id": _save_adm_uploads(father_id_files, "father_id"),
+                                    "mother_id": _save_adm_uploads(mother_id_files, "mother_id"),
+                                    "death_cert": _save_adm_uploads(death_cert_files, "death_cert") if death_cert_files else [],
+                                    "status": "Pending Contact (Working Days 9 AM - 4 PM)",
+                                }
 
-                                                                        _latest_adm = Load_db()
-                                                                        _latest_adm.setdefault("admissions", [])
-                                                                        _latest_adm["admissions"].append(record)
-                                                                        Save_db(_latest_adm)
-                                                                        st.session_state.db = _latest_adm
-                                                                        st.success(
-                                                                        f"🎉 Application received for **{child_full_name.strip()}**! "
-                                                                        f"We will contact **{phone_number.strip()}** during working days from **9:00 AM to 4:00 PM**."
-                                                                        )
+                                _latest_adm = Load_db()
+                                _latest_adm.setdefault("admissions", [])
+                                _latest_adm["admissions"].append(record)
+                                Save_db(_latest_adm)
+                                st.session_state.db = _latest_adm
+                                st.success(
+                                    f"🎉 Application received for **{child_full_name.strip()}**! "
+                                    f"We will contact **{phone_number.strip()}** during working days from **9:00 AM to 4:00 PM**."
+                                )
 
 
 
