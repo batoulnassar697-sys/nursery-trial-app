@@ -14,7 +14,55 @@ import streamlit as st
 from models import Activitylog, Bookletlog, Circletimelog, Meallog, Monthlyhighlightslog, Dailyreport, ChildRegistry
 
 PARENT_FOOD_NOTE = "Note: No sweets or fruits are served during breakfast; they are served in snacks after lunch."
-st.set_page_config(page_title="Nursery Trial App", layout="wide")
+
+def _bi(ar_text: str, en_text: str) -> str:
+    return ar_text if st.session_state.get("ui_lang", "العربية") == "العربية" else en_text
+
+def _is_ar_now() -> bool:
+    return st.session_state.get("ui_lang", "العربية") == "العربية"
+
+st.set_page_config(page_title="الحضانة | Nursery App", layout="wide")
+
+if "ui_lang" not in st.session_state:
+    _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
+    if _qp_lang in ("en", "english"):
+        st.session_state.ui_lang = "English"
+    elif _qp_lang in ("ar", "arabic"):
+        st.session_state.ui_lang = "العربية"
+    else:
+        st.session_state.ui_lang = "العربية"
+
+_top_c1, _top_c2 = st.columns([1.4, 4.6])
+with _top_c1:
+    _picked_lang = st.radio(
+        "🌐 اللغة / Language",
+        ["العربية", "English"],
+        index=0 if st.session_state.ui_lang == "العربية" else 1,
+        horizontal=True,
+        key="top_lang_radio",
+    )
+    st.session_state.ui_lang = _picked_lang
+    st.query_params["lang"] = "ar" if _picked_lang == "العربية" else "en"
+
+if st.session_state.ui_lang == "العربية":
+    st.markdown(
+        """
+        <style>
+            .stApp { direction: rtl; text-align: right; }
+            .stMarkdown, .stText, label, p, h1, h2, h3, .stRadio > label { text-align: right; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(
+        """
+        <style>
+            .stApp { direction: ltr; text-align: left; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 from auth_access import load_access_config, render_access_sidebar_and_admin, require_login
 _cfg = load_access_config()
 _u = require_login(_cfg)
@@ -25,9 +73,9 @@ if not _u:
             if st.session_state.get("db_last_error"):
                 st.error(st.session_state["db_last_error"])
             else:
-                st.caption("PG Status: Connected via DATABASE_URL")
+                st.caption(_bi("حالة قاعدة البيانات: متصل عبر DATABASE_URL", "PG Status: Connected via DATABASE_URL"))
         else:
-            st.warning("PG Status: DATABASE_URL missing (using local/temp fallback)")
+            st.warning(_bi("حالة قاعدة البيانات: رابط DATABASE_URL غير مضبوط (يتم استخدام تخزين محلي مؤقت)", "PG Status: DATABASE_URL missing (using local/temp fallback)"))
     st.stop()
 session_info = render_access_sidebar_and_admin(_cfg, _u)
 active_class = session_info["class_name"]
@@ -38,7 +86,7 @@ if "sw_registered" not in st.session_state:
     st.session_state.sw_registered = True
     st.iframe("<script>if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update())); }</script>", height=1)
 
-st.title("🏫 Nursery Trial App")
+st.title("🏫 الحضانة | Nursery App" if st.session_state.get("ui_lang", "العربية") == "العربية" else "🏫 Nursery App")
 BASE_DIR = Path("/home/mariam/nursery_app")
 DATA_FILE = BASE_DIR / "data.json"
 import tempfile
@@ -72,29 +120,36 @@ def Get_child_bundle(cid):
 
 Init_state()
 _role_pages = {
-    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "🆕 New Children Requests"],
+    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "🆕 New Children Requests"],
     "teacher": ["👩‍🏫 Teachers Page"],
     "assistant": ["👩‍🏫 Teachers Page"],
     "parent": ["👨‍👩‍👧 Parents Page"],
 }
 _allowed_pages = _role_pages.get(_role, ["👨‍👩‍👧 Parents Page"])
 if "ui_lang" not in st.session_state:
-    st.session_state.ui_lang = "English"
-ui_lang = st.sidebar.radio("🌐 Language / اللغة", ["English", "العربية"], index=0 if st.session_state.ui_lang == "English" else 1, key="ui_lang_radio")
+    _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
+    if _qp_lang in ("en", "english"):
+        st.session_state.ui_lang = "English"
+    elif _qp_lang in ("ar", "arabic"):
+        st.session_state.ui_lang = "العربية"
+    else:
+        st.session_state.ui_lang = "العربية"
+ui_lang = st.sidebar.radio("🌐 Language / اللغة", ["العربية", "English"], index=0 if st.session_state.ui_lang == "العربية" else 1, key="ui_lang_radio")
 st.session_state.ui_lang = ui_lang
+st.query_params["lang"] = "ar" if ui_lang == "العربية" else "en"
 _is_ar = (ui_lang == "العربية")
 Page = st.sidebar.radio("Select Page / اختر الصفحة", _allowed_pages, key="role_filtered_page_radio")
 
 if Page == "👑 Nursery Owners (Children)":
-    st.subheader("Add & Manage Children")
+    st.subheader(_bi("إضافة وإدارة الأطفال", "Add & Manage Children"))
     with st.form("add_child_form", clear_on_submit=True):
         c1, c2 = st.columns(2)
         with c1:
-            cname = st.text_input("Child Name", placeholder="Adam Ahmed")
-            cgroup = st.text_input("Class / Group", placeholder="KG1 - A")
+            cname = st.text_input(_bi("اسم الطفل", "Child Name"), placeholder=_bi("آدم أحمد", "Adam Ahmed"))
+            cgroup = st.text_input(_bi("الفصل / المجموعة", "Class / Group"), placeholder="KG1 - A")
         with c2:
-            cbottles = st.text_input("Bottle Colors (comma-separated)", placeholder="Blue, Pink")
-            clunch = st.text_input("Lunchbox Color(s) (comma-separated)", placeholder="Green")
+            cbottles = st.text_input(_bi("ألوان الزجاجات (مفصولة بفاصلة)", "Bottle Colors (comma-separated)"), placeholder=_bi("أزرق، وردي", "Blue, Pink"))
+            clunch = st.text_input(_bi("ألوان اللانش بوكس (مفصولة بفاصلة)", "Lunchbox Color(s) (comma-separated)"), placeholder=_bi("أخضر", "Green"))
         if st.form_submit_button("Add Child") and cname.strip():
             _latest_db = Load_db()
             _latest_db.setdefault("children", {})
@@ -102,26 +157,26 @@ if Page == "👑 Nursery Owners (Children)":
             _latest_db["children"][cid] = {"name": cname.strip(), "group": cgroup.strip(), "bottle_colors": [x.strip() for x in cbottles.split(",") if x.strip()], "lunchbox_colors": [x.strip() for x in clunch.split(",") if x.strip()]}
             Save_db(_latest_db)
             st.session_state.db = _latest_db
-            st.success(f"Added child: {cname.strip()}")
+            st.success(_bi(f"تم إضافة الطفل: {cname.strip()}", f"Added child: {cname.strip()}"))
             st.rerun()
     st.divider()
-    st.markdown("### Registered Children")
+    st.markdown(_bi("### الأطفال المسجلون", "### Registered Children"))
     _mgr_db = Load_db()
     _mgr_db.setdefault("children", {})
     for cid, info in list(_mgr_db["children"].items()):
         with st.container(border=True):
-            st.markdown(f"**{info.get('name', cid)}** — Class: `{info.get('group') or '-'}`")
+            st.markdown(_bi(f"**{info.get('name', cid)}** — الفصل: `{info.get('group') or '-'}`", f"**{info.get('name', cid)}** — Class: `{info.get('group') or '-'}`"))
             ec1, ec2, ec3 = st.columns(3)
             with ec1:
-                upd_name = st.text_input("Child Name", value=info.get("name", ""), key=f"ch_name_{cid}")
+                upd_name = st.text_input(_bi("اسم الطفل", "Child Name"), value=info.get("name", ""), key=f"ch_name_{cid}")
             with ec2:
-                upd_grp = st.text_input("Class / Group", value=info.get("group", ""), key=f"ch_grp_{cid}")
+                upd_grp = st.text_input(_bi("الفصل / المجموعة", "Class / Group"), value=info.get("group", ""), key=f"ch_grp_{cid}")
             with ec3:
-                upd_bot = st.text_input("Bottles", value=", ".join(info.get("bottle_colors", [])), key=f"ch_bot_{cid}")
-            upd_lun = st.text_input("Lunchboxes", value=", ".join(info.get("lunchbox_colors", [])), key=f"ch_lun_{cid}")
+                upd_bot = st.text_input(_bi("الزجاجات", "Bottles"), value=", ".join(info.get("bottle_colors", [])), key=f"ch_bot_{cid}")
+            upd_lun = st.text_input(_bi("اللانش بوكس", "Lunchboxes"), value=", ".join(info.get("lunchbox_colors", [])), key=f"ch_lun_{cid}")
             b_save, b_del = st.columns(2)
             with b_save:
-                if st.button("Save Child", key=f"save_ch_{cid}"):
+                if st.button(_bi("حفظ بيانات الطفل", "Save Child"), key=f"save_ch_{cid}"):
                     _cur_db = Load_db()
                     _cur_db.setdefault("children", {})
                     if cid in _cur_db["children"]:
@@ -131,15 +186,15 @@ if Page == "👑 Nursery Owners (Children)":
                         _cur_db["children"][cid]["lunchbox_colors"] = [x.strip() for x in upd_lun.split(",") if x.strip()]
                         Save_db(_cur_db)
                         st.session_state.db = _cur_db
-                        st.success("Child updated.")
+                        st.success(_bi("تم تحديث بيانات الطفل.", "Child updated."))
                         st.rerun()
             with b_del:
-                if st.button("Delete Child", key=f"del_ch_{cid}"):
+                if st.button(_bi("حذف الطفل", "Delete Child"), key=f"del_ch_{cid}"):
                     _cur_db = Load_db()
                     _cur_db.setdefault("children", {}).pop(cid, None)
                     Save_db(_cur_db)
                     st.session_state.db = _cur_db
-                    st.success("Child deleted.")
+                    st.success(_bi("تم حذف الطفل.", "Child deleted."))
                     st.rerun()
 
 elif Page == "👩‍🏫 Teachers Page":
@@ -149,57 +204,57 @@ elif Page == "👩‍🏫 Teachers Page":
     else:
         children = _all_ch
     if not children:
-        st.warning("Please add a child first from the Nursery Owners page.")
+        st.warning(_bi("يرجى إضافة طفل أولاً من صفحة إدارة الحضانة.", "Please add a child first from the Nursery Owners page."))
     else:
         cids = list(children.keys())
-        sel_cid = st.selectbox("Select Child", cids, format_func=lambda k: f"{children[k]['name']} ({children[k].get('group','')})")
+        sel_cid = st.selectbox(_bi("اختر الطفل", "Select Child"), cids, format_func=lambda k: f"{children[k]['name']} ({children[k].get('group','')})")
         picked = st.date_input("Report Date")
         rdate, mkey = picked.strftime("%Y-%m-%d"), picked.strftime("%Y-%m")
         is_mon, is_tue = (picked.weekday() == 0), (picked.weekday() == 1)
         al, bl, cl, ml, mhl, dr = Get_child_bundle(sel_cid)
-        st.subheader("1️⃣ Activities, Games & Booklets")
+        st.subheader(_bi("1️⃣ الأنشطة والألعاب والكتب", "1️⃣ Activities, Games & Booklets"))
         a1, a2 = st.columns(2)
         with a1:
-            act_name = st.text_input("Activity / Game Name", placeholder="Painting / Play Dough")
-            act_cat = st.selectbox("Activity Category", getattr(Activitylog, "VALIDCATEGORIES", ["Art","Music","Play","Sensory","Motor","PE"]))
-            act_done = st.checkbox("Activity / Game Completed", value=True)
-            act_videos = st.file_uploader("Upload Activity / Games Videos", type=["mp4","mov","avi","webm"], accept_multiple_files=True, key="act_vid")
+            act_name = st.text_input(_bi("اسم النشاط أو اللعبة", "Activity / Game Name"), placeholder=_bi("تلوين / صلصال", "Painting / Play Dough"))
+            act_cat = st.selectbox(_bi("تصنيف النشاط", "Activity Category"), getattr(Activitylog, "VALIDCATEGORIES", ["Art","Music","Play","Sensory","Motor","PE"]))
+            act_done = st.checkbox(_bi("تم إكمال النشاط أو اللعبة", "Activity / Game Completed"), value=True)
+            act_videos = st.file_uploader(_bi("رفع فيديوهات الأنشطة والألعاب", "Upload Activity / Games Videos"), type=["mp4","mov","avi","webm"], accept_multiple_files=True, key="act_vid")
             pe_name, pe_done = "", True
             if is_tue:
-                pe_name = st.text_input("PE Activity (Tuesday only)", placeholder="Running & Balance")
-                pe_done = st.checkbox("PE Completed", value=True)
+                pe_name = st.text_input(_bi("نشاط بدني / رياضة (الثلاثاء فقط)", "PE Activity (Tuesday only)"), placeholder=_bi("جري وتوازن", "Running & Balance"))
+                pe_done = st.checkbox(_bi("تم إكمال النشاط البدني", "PE Completed"), value=True)
         with a2:
-            b_type = st.text_input("Booklet Type Solved", placeholder="Phonics / Math / Coloring")
-            b_pages = st.number_input("Pages Solved", min_value=1, value=2)
-            b_done = st.checkbox("Booklet Part Completed", value=True)
-            book_photos = st.file_uploader("Upload Child Booklet Photos", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key="book_img")
-            book_videos = st.file_uploader("Upload Booklet Videos", type=["mp4","mov","avi","webm"], accept_multiple_files=True, key="book_vid")
+            b_type = st.text_input(_bi("نوع الكتاب / البوكلت المحلول", "Booklet Type Solved"), placeholder=_bi("صوتيات / حساب / تلوين", "Phonics / Math / Coloring"))
+            b_pages = st.number_input(_bi("عدد الصفحات المحلولة", "Pages Solved"), min_value=1, value=2)
+            b_done = st.checkbox(_bi("تم إكمال جزء الكتاب", "Booklet Part Completed"), value=True)
+            book_photos = st.file_uploader(_bi("رفع صور كتاب الطفل", "Upload Child Booklet Photos"), type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key="book_img")
+            book_videos = st.file_uploader(_bi("رفع فيديوهات الكتاب", "Upload Booklet Videos"), type=["mp4","mov","avi","webm"], accept_multiple_files=True, key="book_vid")
         st.divider()
-        st.subheader("2️⃣ Circle Time (Quran - Arabic - English" + (" - French (Monday Only)" if is_mon else "") + ")")
+        st.subheader(_bi("2️⃣ وقت الحلقة (قرآن - عربي - إنجليزي", "2️⃣ Circle Time (Quran - Arabic - English"))
         s1, s2 = st.columns(2)
         with s1:
-            q_top = st.text_input("📖 Quran (Daily)", placeholder="Surah Al-Fatihah")
-            q_part = st.checkbox("Participated in Quran", value=True, key="t_qp")
-            ar_top = st.text_input("🔤 Arabic", placeholder="Letter Baa")
-            ar_part = st.checkbox("Participated in Arabic", value=True, key="t_ap")
+            q_top = st.text_input(_bi("📖 القرآن الكريم (يومي)", "📖 Quran (Daily)"), placeholder=_bi("سورة الفاتحة", "Surah Al-Fatihah"))
+            q_part = st.checkbox(_bi("شارك في القرآن الكريم", "Participated in Quran"), value=True, key="t_qp")
+            ar_top = st.text_input(_bi("🔤 اللغة العربية", "🔤 Arabic"), placeholder=_bi("حرف الباء", "Letter Baa"))
+            ar_part = st.checkbox(_bi("شارك في اللغة العربية", "Participated in Arabic"), value=True, key="t_ap")
         with s2:
-            en_top = st.text_input("🔡 English", placeholder="Letter B")
-            en_part = st.checkbox("Participated in English", value=True, key="t_ep")
+            en_top = st.text_input(_bi("🔡 اللغة الإنجليزية", "🔡 English"), placeholder="Letter B")
+            en_part = st.checkbox(_bi("شارك في اللغة الإنجليزية", "Participated in English"), value=True, key="t_ep")
             fr_top, fr_part = "", True
             fr_top, fr_part = (st.text_input("🇫🇷 French (Monday only)", placeholder="Bonjour"), st.checkbox("Participated in French", value=True, key="t_fp")) if is_mon else ("", False)
-        c_notes = st.text_input("Circle Time Notes", placeholder="Teacher notes on participation or pronunciation")
+        c_notes = st.text_input(_bi("ملاحظات وقت الحلقة", "Circle Time Notes"), placeholder=_bi("ملاحظات المعلمة على المشاركة أو النطق", "Teacher notes on participation or pronunciation"))
         st.divider()
-        st.subheader("3️⃣ Meals (Breakfast, Lunch & Snack), Items & Extra Photo")
-        st.info(PARENT_FOOD_NOTE)
+        st.subheader(_bi("3️⃣ الوجبات (الإفطار، الغداء والسناك)، الأغراض وصورة إضافية", "3️⃣ Meals (Breakfast, Lunch & Snack), Items & Extra Photo"))
+        st.info(_bi("ملاحظة: لا يتم تقديم حلويات أو فواكه أثناء الإفطار؛ يتم تقديمها في السناك بعد الغداء.", PARENT_FOOD_NOTE))
         m1, m2 = st.columns(2)
         with m1:
-            b_cols = st.text_input("Bottle Colors", value=", ".join(children[sel_cid].get("bottle_colors", [])))
+            b_cols = st.text_input(_bi("ألوان الزجاجات", "Bottle Colors"), value=", ".join(children[sel_cid].get("bottle_colors", [])))
         with m2:
-            l_cols = st.text_input("Lunchbox Colors", value=", ".join(children[sel_cid].get("lunchbox_colors", [])))
+            l_cols = st.text_input(_bi("ألوان اللانش بوكس", "Lunchbox Colors"), value=", ".join(children[sel_cid].get("lunchbox_colors", [])))
 
         meal_inputs = {}
         for p_name in ["Breakfast", "Lunch", "Snack"]:
-            st.markdown(f"**🍽️ {p_name} — Lunchbox Allocation & Nursery Food**")
+            st.markdown(_bi(f"**🍽️ {p_name} — توزيع اللانش بوكس وطعام الحضانة**", f"**🍽️ {p_name} — Lunchbox Allocation & Nursery Food**"))
             p_choice = st.radio(
                 f"{p_name} Eating Mode",
                 ["Lunchbox & Nursery (Custom)", "Lunchbox only (Did not eat nursery food)", "Nursery only (Did not eat lunchbox)"],
@@ -208,18 +263,18 @@ elif Page == "👩‍🏫 Teachers Page":
             )
             c_hb, c_hs, c_nb, c_ns = st.columns(4)
             with c_hb:
-                hb_food = st.text_input(f"{p_name} Lunchbox Items", placeholder="What goes in this meal", key=f"hb_{p_name}")
+                hb_food = st.text_input(_bi(f"أصناف لانش بوكس {p_name}", f"{p_name} Lunchbox Items"), placeholder=_bi("ما يوجد في هذه الوجبة", "What goes in this meal"), key=f"hb_{p_name}")
             with c_hs:
                 default_hs = "Finished all" if p_choice != "Nursery only (Did not eat lunchbox)" else "Did not eat from lunchbox"
-                hs_stat = st.text_input(f"{p_name} Lunchbox Status", value=default_hs, key=f"hs_{p_name}")
+                hs_stat = st.text_input(_bi(f"حالة لانش بوكس {p_name}", f"{p_name} Lunchbox Status"), value=default_hs, key=f"hs_{p_name}")
             with c_nb:
-                nb_food = st.text_input(f"{p_name} Nursery Food", placeholder="Nursery meal item", key=f"nb_{p_name}")
+                nb_food = st.text_input(_bi(f"طعام الحضانة لـ {p_name}", f"{p_name} Nursery Food"), placeholder=_bi("صنف وجبة الحضانة", "Nursery meal item"), key=f"nb_{p_name}")
             with c_ns:
                 default_ns = "Ate half" if p_choice != "Lunchbox only (Did not eat nursery food)" else "Did not eat nursery food"
-                ns_stat = st.text_input(f"{p_name} Nursery Status", value=default_ns, key=f"ns_{p_name}")
+                ns_stat = st.text_input(_bi(f"حالة طعام الحضانة لـ {p_name}", f"{p_name} Nursery Status"), value=default_ns, key=f"ns_{p_name}")
             meal_inputs[p_name] = (p_choice, hb_food, hs_stat, nb_food, ns_stat)
 
-        extra_photos = st.file_uploader("Upload Extra Photo (Meal / General)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key="extra_img")
+        extra_photos = st.file_uploader(_bi("رفع صورة إضافية (وجبة / عامة)", "Upload Extra Photo (Meal / General)"), type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key="extra_img")
         st.divider()
         st.subheader("💤 القيلولة (Nap Time)" if _is_ar else "💤 Nap Time")
         _nap_opts = ["لا", "نعم"] if _is_ar else ["No", "Yes"]
@@ -256,13 +311,13 @@ elif Page == "👩‍🏫 Teachers Page":
         bump_note = st.text_area("ملاحظة خبطة أو تعويره (إن وجدت)" if _is_ar else "Incident / Bump Note (If child got hurt or bumped)", placeholder="مثال: خبطة بسيطة في الجبهة أثناء اللعب وتم عمل كمادات." if _is_ar else "Example: Minor bump on forehead while playing; cold compress applied, child calm.")
         bump_photos = st.file_uploader("رفع صورة للخبطة أو التعويره (اختياري)" if _is_ar else "Upload Incident / Bump Photo (Optional)", type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key=f"incident_bump_photo_{sel_cid}_{rdate}")
         st.divider()
-        st.subheader(f"5️⃣ New This Month ({mkey})")
+        st.subheader(_bi(f"5️⃣ جديد هذا الشهر ({mkey})", f"5️⃣ New This Month ({mkey})"))
         mh1, mh2 = st.columns(2)
         with mh1:
-            m_item = st.text_input("New Monthly Item", placeholder="Color recognition / Scissor skills")
+            m_item = st.text_input(_bi("بند شهري جديد", "New Monthly Item"), placeholder=_bi("تمييز الألوان / مهارات القص", "Color recognition / Scissor skills"))
         with mh2:
-            m_notes = st.text_input("Monthly Note", placeholder="Practicing daily in class")
-        if st.button("Save Daily Report", type="primary"):
+            m_notes = st.text_input(_bi("ملاحظة شهرية", "Monthly Note"), placeholder=_bi("تدريب يومي داخل الفصل", "Practicing daily in class"))
+        if st.button(_bi("حفظ التقرير اليومي", "Save Daily Report"), type="primary"):
             saved_act_vids = Save_uploads(act_videos, f"{sel_cid}_{rdate}_act_vid")
             saved_book_imgs = Save_uploads(book_photos, f"{sel_cid}_{rdate}_book_img")
             saved_book_vids = Save_uploads(book_videos, f"{sel_cid}_{rdate}_book_vid")
@@ -346,10 +401,10 @@ elif Page == "👩‍🏫 Teachers Page":
             _latest_db.setdefault("media", {}).setdefault(sel_cid, {})[rdate] = {"booklet_photos": saved_book_imgs, "activity_videos": saved_act_vids, "booklet_videos": saved_book_vids, "extra_photos": saved_extra_imgs, "bump_photos": saved_bump_imgs}
             Save_db(_latest_db)
             st.session_state.db = _latest_db
-            st.success("Daily report, notes & media saved successfully!")
+            st.success(_bi("تم حفظ التقرير اليومي والملاحظات والوسائط بنجاح!", "Daily report, notes & media saved successfully!"))
             st.rerun()
 
-elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() == "parent":
+elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in ("parent", "owner", "admin"):
     fresh_db = Load_db()
     fresh_db.setdefault("children", {})
     fresh_db.setdefault("reports", {})
@@ -357,11 +412,33 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() ==
     st.session_state.db = fresh_db
 
     _pch = fresh_db["children"]
-    _ac = str(session_info.get("child_name") or session_info.get("username", "")).replace("_", " ").strip().lower()
-    children = ({k: v for k, v in _pch.items() if _ac in str(v.get("name", "")).strip().lower() or str(v.get("name", "")).strip().lower() in _ac} if _ac else _pch) or _pch
+    _role_l = str(_role).strip().lower()
+    if _role_l in ("owner", "admin"):
+        children = _pch
+    else:
+        _linked_raw = session_info.get("linked_children") or session_info.get("child_ids") or session_info.get("children") or []
+        if isinstance(_linked_raw, str):
+            _linked_ids = {x.strip() for x in _linked_raw.split(",") if x.strip()}
+        elif isinstance(_linked_raw, (list, tuple, set)):
+            _linked_ids = {str(x).strip() for x in _linked_raw if str(x).strip()}
+        else:
+            _linked_ids = set()
+
+        _matched = {k: v for k, v in _pch.items() if str(k).strip() in _linked_ids or str(v.get("id", "")).strip() in _linked_ids}
+        if not _matched:
+            _ac = str(session_info.get("child_name") or session_info.get("username", "")).replace("_", " ").strip().lower()
+            if _ac and _ac not in ("parent", "user", "admin", "owner"):
+                _matched = {
+                    k: v for k, v in _pch.items()
+                    if _ac in str(v.get("name", "")).strip().lower()
+                    or str(v.get("name", "")).strip().lower() in _ac
+                    or _ac in str(v.get("parent_username", "")).strip().lower()
+                    or _ac in str(v.get("parent_name", "")).strip().lower()
+                }
+        children = _matched or _pch
     sel_cid = None
     if not children:
-        st.info("No children registered yet.")
+        st.info(_bi("لا يوجد أطفال مسجلون حتى الآن.", "No children registered yet."))
     else:
         cids = list(children.keys())
         sel_cid = cids[0] if len(cids) == 1 else st.selectbox(
@@ -373,21 +450,21 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() ==
     if sel_cid:
         picked = st.date_input("Select Report Date")
         rdate = picked.strftime("%Y-%m-%d")
-        st.info(PARENT_FOOD_NOTE)
+        st.info(_bi("ملاحظة: لا يتم تقديم حلويات أو فواكه أثناء الإفطار؛ يتم تقديمها في السناك بعد الغداء.", PARENT_FOOD_NOTE))
 
         child_reports = fresh_db.get("reports", {}).get(sel_cid, {})
         rep_text = child_reports.get(rdate)
 
         if not rep_text and child_reports:
             latest_date = sorted(child_reports.keys())[-1]
-            st.warning(f"No report for {rdate}. Showing latest saved report for this child ({latest_date}):")
+            st.warning(_bi(f"لا يوجد تقرير لتاريخ {rdate}. يتم عرض أحدث تقرير محفوظ لهذا الطفل ({latest_date}):", f"No report for {rdate}. Showing latest saved report for this child ({latest_date}):"))
             rep_text = child_reports[latest_date]
             rdate = latest_date
 
         media_info = fresh_db.get("media", {}).get(sel_cid, {}).get(rdate, {})
 
         if rep_text:
-            st.subheader(f"📋 Daily Report — {children[sel_cid]['name']} ({rdate})")
+            st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid]['name']} ({rdate})", f"📋 Daily Report — {children[sel_cid]['name']} ({rdate})"))
 
             # Split sections cleanly so text appears directly in the page
             lines = rep_text.splitlines()
@@ -432,11 +509,11 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() ==
                 if Path(p_vid).exists():
                     st.video(p_vid)
         else:
-            st.info("No report recorded for this child on the selected date yet.")
+            st.info(_bi("لا يوجد تقرير مسجل لهذا الطفل في التاريخ المحدد بعد.", "No report recorded for this child on the selected date yet."))
 
 if "New Children Requests" in Page or "الاطفال الجداد" in Page:
-    st.header("🆕 New Children Admission Requests")
-    st.caption("All submitted applications from new parents appear here with uploaded documents and contact details.")
+    st.header(_bi("🆕 طلبات التحاق الأطفال الجدد", "🆕 New Children Admission Requests"))
+    st.caption(_bi("تظهر هنا جميع طلبات التقديم المرسلة من أولياء الأمور مع المستندات المرفوعة وبيانات التواصل.", "All submitted applications from new parents appear here with uploaded documents and contact details."))
 
     _req_db = Load_db()
     _req_db.setdefault("admissions", [])
@@ -444,27 +521,27 @@ if "New Children Requests" in Page or "الاطفال الجداد" in Page:
     _adm_list = _req_db["admissions"]
 
     if not _adm_list:
-        st.info("No new child admission requests yet.")
+        st.info(_bi("لا توجد طلبات التحاق جديدة حتى الآن.", "No new child admission requests yet."))
     else:
         for _a_idx in range(len(_adm_list) - 1, -1, -1):
             _a = _adm_list[_a_idx]
             _status_now = _a.get("status", "Pending Contact (Working Days 9 AM - 4 PM)")
             with st.container(border=True):
-                st.markdown(f"### 👶 {_a.get('child_name', 'Unnamed Child')} — *{_status_now}*")
+                st.markdown(_bi(f"### 👶 {_a.get('child_name', 'طفل بدون اسم')} — *{_status_now}*", f"### 👶 {_a.get('child_name', 'Unnamed Child')} — *{_status_now}*"))
                 col_i1, col_i2 = st.columns(2)
                 with col_i1:
-                    st.write(f"- **Age:** {_a.get('age', '')}")
-                    st.write(f"- **Phone Number:** {_a.get('phone', '')}")
-                    st.write(f"- **Home Address:** {_a.get('address', '')}")
+                    st.write(_bi(f"- **العمر:** {_a.get('age', '')}", f"- **Age:** {_a.get('age', '')}"))
+                    st.write(_bi(f"- **رقم الهاتف:** {_a.get('phone', '')}", f"- **Phone Number:** {_a.get('phone', '')}"))
+                    st.write(_bi(f"- **عنوان السكن:** {_a.get('address', '')}", f"- **Home Address:** {_a.get('address', '')}"))
                     with col_i2:
-                        st.write(f"- **Bus Needed:** {_a.get('bus_needed', '')}")
-                        st.write(f"- **Pick-up Time:** {_a.get('pickup_time', '')}")
-                        st.write("- **Contact Hours:** Working days, 9:00 AM - 4:00 PM")
+                        st.write(_bi(f"- **خدمة الباص مطلوبة:** {_a.get('bus_needed', '')}", f"- **Bus Needed:** {_a.get('bus_needed', '')}"))
+                        st.write(_bi(f"- **موعد الاستلام:** {_a.get('pickup_time', '')}", f"- **Pick-up Time:** {_a.get('pickup_time', '')}"))
+                        st.write(_bi("- **مواعيد التواصل:** أيام العمل من 9:00 صباحاً إلى 4:00 مساءً", "- **Contact Hours:** Working days, 9:00 AM - 4:00 PM"))
 
                         if _a.get("notes"):
-                            st.write(f"- **Parent Notes:** {_a.get('notes')}")
+                            st.write(_bi(f"- **ملاحظات ولي الأمر:** {_a.get('notes')}", f"- **Parent Notes:** {_a.get('notes')}"))
 
-                            st.markdown("**📎 Uploaded Documents:**")
+                            st.markdown(_bi("**📎 المستندات المرفوعة:**", "**📎 Uploaded Documents:**"))
                             doc_cols = st.columns(4)
                             doc_specs = [
                             ("birth_cert", "Birth Certificate"),
@@ -477,7 +554,7 @@ if "New Children Requests" in Page or "الاطفال الجداد" in Page:
                                     st.markdown(f"**{_doc_lbl}**")
                                     files_for_doc = _a.get(_doc_key, [])
                                     if not files_for_doc:
-                                        st.caption("Not provided")
+                                        st.caption(_bi("غير متوفر", "Not provided"))
                                         for _fp in files_for_doc:
                                             if Path(_fp).exists():
                                                 if _fp.lower().endswith(".pdf"):
@@ -495,27 +572,27 @@ if "New Children Requests" in Page or "الاطفال الجداد" in Page:
                                             act1, act2, act3 = st.columns(3)
 
 elif "Admission" in Page or "التقديم" in Page or "تسجيل" in Page:
-    st.header("📝 New Child Admission Application")
-    st.info("📞 Applications are reviewed during working days from **9:00 AM to 4:00 PM**. Please complete all required fields below.")
+    st.header(_bi("📝 استمارة تقديم طفل جديد", "📝 New Child Admission Application"))
+    st.info(_bi("📞 تتم مراجعة الطلبات خلال أيام العمل من **9:00 صباحاً إلى 4:00 مساءً**. يرجى إكمال جميع الحقول المطلوبة بالأسفل.", "📞 Applications are reviewed during working days from **9:00 AM to 4:00 PM**. Please complete all required fields below."))
 
     _adm_db = Load_db()
     _adm_db.setdefault("admissions", [])
     Path("uploads/admissions").mkdir(parents=True, exist_ok=True)
 
     with st.form("new_admission_form", clear_on_submit=False):
-        st.subheader("1️⃣ Child & Parent Information (Required)")
+        st.subheader(_bi("1️⃣ بيانات الطفل وولي الأمر (مطلوبة)", "1️⃣ Child & Parent Information (Required)"))
         c1, c2 = st.columns(2)
         with c1:
-            child_full_name = st.text_input("Child Full Name *", placeholder="Enter child's full name")
-            child_age = st.text_input("Child Age *", placeholder="e.g., 2 years and 4 months")
-            address_area = st.text_input("Home Address / Area *", placeholder="Neighborhood, street, building")
+            child_full_name = st.text_input(_bi("الاسم الكامل للطفل *", "Child Full Name *"), placeholder=_bi("أدخل الاسم الكامل للطفل", "Enter child's full name"))
+            child_age = st.text_input(_bi("عمر الطفل *", "Child Age *"), placeholder=_bi("مثال: سنتان و4 أشهر", "e.g., 2 years and 4 months"))
+            address_area = st.text_input(_bi("العنوان / المنطقة *", "Home Address / Area *"), placeholder=_bi("المنطقة، الشارع، رقم المبنى", "Neighborhood, street, building"))
             with c2:
-                phone_number = st.text_input("Phone Number *", placeholder="e.g., 010xxxxxxxx")
-                bus_needed = st.selectbox("Bus Service Needed? *", ["No", "Yes - One Way", "Yes - Round Trip"])
-                pickup_time = st.text_input("Preferred Pick-up Time from Nursery *", placeholder="e.g., 2:00 PM - 2:30 PM")
+                phone_number = st.text_input(_bi("رقم الهاتف *", "Phone Number *"), placeholder="e.g., 010xxxxxxxx")
+                bus_needed = st.selectbox(_bi("هل خدمة الباص مطلوبة؟ *", "Bus Service Needed? *"), ["No", "Yes - One Way", "Yes - Round Trip"] if not _is_ar_now() else ["لا", "نعم - ذهاب فقط", "نعم - ذهاب وعودة"])
+                pickup_time = st.text_input(_bi("موعد الاستلام المفضل من الحضانة *", "Preferred Pick-up Time from Nursery *"), placeholder="e.g., 2:00 PM - 2:30 PM")
 
-                st.subheader("2️⃣ Required Documents (Photos / Scans)")
-                st.caption("Upload clear photos or scans of the required documents below.")
+                st.subheader(_bi("2️⃣ المستندات المطلوبة (صور / مسح ضوئي)", "2️⃣ Required Documents (Photos / Scans)"))
+                st.caption(_bi("يرجى رفع صور واضحة للمستندات المطلوبة بالأسفل.", "Upload clear photos or scans of the required documents below."))
                 d1, d2 = st.columns(2)
                 with d1:
                     birth_cert_files = st.file_uploader(
@@ -567,7 +644,7 @@ elif "Admission" in Page or "التقديم" in Page or "تسجيل" in Page:
                                                             missing.append("Mother National ID Photo")
 
                                                             if missing:
-                                                                st.error("Please complete all required fields before submitting: " + ", ".join(missing))
+                                                                st.error(_bi("يرجى إكمال جميع الحقول المطلوبة قبل الإرسال: ", "Please complete all required fields before submitting: ") + ", ".join(missing))
                                                             else:
                                                                 def _save_adm_uploads(up_list, prefix):
                                                                     saved_paths = []

@@ -1,6 +1,10 @@
+import streamlit as st
+
+def _auth_bi(ar: str, en: str) -> str:
+    return ar if st.session_state.get("ui_lang", "العربية") == "العربية" else en
+
 import hashlib, json, os, re
 from pathlib import Path
-import streamlit as st
 
 BASE_DIR = Path(__file__).resolve().parent
 ACCESS_FILE = BASE_DIR / "access_config.json"
@@ -53,6 +57,16 @@ def load_access_config() -> dict:
                 return d
         except Exception:
             pass
+    try:
+        from db_store import Load_db
+        db = Load_db()
+        if isinstance(db, dict) and isinstance(db.get("access_config"), dict):
+            d_db = db["access_config"]
+            if "users" in d_db and "classes" in d_db:
+                ACCESS_FILE.write_text(json.dumps(d_db, ensure_ascii=False, indent=2), encoding="utf-8")
+                return d_db
+    except Exception:
+        pass
     ACCESS_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
     return cfg
 
@@ -106,21 +120,21 @@ def require_login(config: dict) -> str | None:
     if st.session_state.get("auth_user") in config.get("users", {}):
         return st.session_state["auth_user"]
 
-    st.title("Nursery Child Application")
-    st.caption("Public registration is open for new child applications. Staff and parent portals require sign-in.")
+    st.title("تقديم طفل جديد بالحضانة" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Nursery Child Application")
+    st.caption(_auth_bi("التقديم متاح للطلبات الجديدة. بوابة الإدارة والمعلمين وأولياء الأمور تتطلب تسجيل الدخول.", "Public registration is open for new child applications. Staff and parent portals require sign-in."))
 
     with st.form("child_apply_form"):
-        child_name = st.text_input("Child Full Name")
-        age = st.text_input("Child Age")
-        parent_name = st.text_input("Parent / Guardian Name")
-        phone = st.text_input("Phone / WhatsApp")
-        address = st.text_input("Home Address")
+        child_name = st.text_input("الاسم الكامل للطفل" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Child Full Name")
+        age = st.text_input("عمر الطفل" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Child Age")
+        parent_name = st.text_input("اسم ولي الأمر" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Parent / Guardian Name")
+        phone = st.text_input("رقم الهاتف / واتساب" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Phone / WhatsApp")
+        address = st.text_input("عنوان السكن" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Home Address")
         notes = st.text_area("Notes / Allergies")
         submitted_app = st.form_submit_button("Submit Child Application")
 
     if submitted_app:
         if not child_name.strip() or not phone.strip():
-            st.error("Please enter child name and phone number.")
+            st.error("يرجى إدخال اسم الطفل ورقم الهاتف." if st.session_state.get("ui_lang", "العربية") == "العربية" else "Please enter child name and phone number.")
         else:
             save_application({
                 "type": "New Child",
@@ -134,13 +148,13 @@ def require_login(config: dict) -> str | None:
                 "notes": notes.strip(),
                 "status": "Pending Contact (Working Days 9 AM - 4 PM)",
             })
-            st.success("Application received! The nursery will contact you soon.")
+            st.success(_auth_bi("تم استلام الطلب بنجاح! ستتواصل معك الحضانة قريباً.", "Application received! The nursery will contact you soon."))
 
     st.divider()
-    st.subheader("Staff / Parent Login")
+    st.subheader(_auth_bi("تسجيل دخول الإدارة / المعلمين / أولياء الأمور", "Staff / Parent Login"))
     with st.form("login_form"):
-        u = st.text_input("Username")
-        p = st.text_input("Password", type="password")
+        u = st.text_input(_auth_bi("اسم المستخدم", "Username"))
+        p = st.text_input(_auth_bi("كلمة المرور", "Password"), type="password")
         ok_btn = st.form_submit_button("Login")
     if ok_btn:
         ok, err = _verify_credentials(config, u, p)
@@ -174,31 +188,31 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
     if role == "parent" and not allowed and config["classes"]:
         allowed = [config["classes"][0]]
     if not allowed:
-        st.warning("No classes assigned.")
+        st.warning(_auth_bi("لا توجد فصول مضافة بعد.", "No classes assigned."))
         st.stop()
 
     sel_cls = st.sidebar.selectbox("Class / Page", allowed, key="main_sidebar_class_select")
 
     if role == "owner":
         with st.expander("Manage Classes & Accounts (Owner)"):
-            nc = st.text_input("Add New Class", key="new_class_input").strip()
-            if st.button("Add Class", key="add_class_btn"):
+            nc = st.text_input(_auth_bi("إضافة فصل جديد", "Add New Class"), key="new_class_input").strip()
+            if st.button(_auth_bi("إضافة فصل", "Add Class"), key="add_class_btn"):
                 if nc and nc not in config["classes"]:
                     config["classes"].append(nc)
                     for ud in config["users"].values():
                         if ud.get("role") in ("owner", "admin"):
                             ud["classes"] = list(config["classes"])
                     save_access_config(config)
-                    st.success(f"Class '{nc}' added.")
+                    st.success(_auth_bi(f"تم إضافة الفصل '{nc}'.", f"Class '{nc}' added."))
                     st.rerun()
 
             if config["classes"]:
-                st.markdown("**Edit or Delete Existing Class**")
-                target_cls = st.selectbox("Select Class to Edit/Delete", config["classes"], key="edit_del_class_sel")
-                renamed_cls = st.text_input("New Class Name", value=target_cls, key="rename_class_input").strip()
+                st.markdown(_auth_bi("**تعديل أو حذف فصل حالي**", "**Edit or Delete Existing Class**"))
+                target_cls = st.selectbox(_auth_bi("اختر الفصل للتعديل أو الحذف", "Select Class to Edit/Delete"), config["classes"], key="edit_del_class_sel")
+                renamed_cls = st.text_input(_auth_bi("اسم الفصل الجديد", "New Class Name"), value=target_cls, key="rename_class_input").strip()
                 c_ren, c_del = st.columns(2)
                 with c_ren:
-                    if st.button("Rename Class", key="rename_class_btn"):
+                    if st.button(_auth_bi("تغيير اسم الفصل", "Rename Class"), key="rename_class_btn"):
                         if renamed_cls and renamed_cls != target_cls and renamed_cls not in config["classes"]:
                             idx_c = config["classes"].index(target_cls)
                             config["classes"][idx_c] = renamed_cls
@@ -206,10 +220,10 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                                 if isinstance(ud.get("classes"), list):
                                     ud["classes"] = [renamed_cls if x == target_cls else x for x in ud["classes"]]
                             save_access_config(config)
-                            st.success(f"Renamed '{target_cls}' to '{renamed_cls}'.")
+                            st.success(_auth_bi(f"تم تغيير اسم '{target_cls}' إلى '{renamed_cls}'.", f"Renamed '{target_cls}' to '{renamed_cls}'."))
                             st.rerun()
                 with c_del:
-                    if st.button("Delete Class", key="delete_class_btn"):
+                    if st.button(_auth_bi("حذف الفصل", "Delete Class"), key="delete_class_btn"):
                         config["classes"] = [x for x in config["classes"] if x != target_cls]
                         if not config["classes"]:
                             config["classes"] = ["General Class"]
@@ -217,22 +231,22 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                             if isinstance(ud.get("classes"), list):
                                 ud["classes"] = [x for x in ud["classes"] if x != target_cls]
                         save_access_config(config)
-                        st.success(f"Deleted class '{target_cls}'.")
+                        st.success(_auth_bi(f"تم حذف الفصل '{target_cls}'.", f"Deleted class '{target_cls}'."))
                         st.rerun()
 
-            st.markdown("**Create New Account (Parent / Teacher / Assistant)**")
+            st.markdown(_auth_bi("**إنشاء حساب جديد (ولي أمر / معلمة / مساعدة)**", "**Create New Account (Parent / Teacher / Assistant)**"))
             with st.form("create_user_form", clear_on_submit=True):
-                new_un = st.text_input("Username")
-                new_name = st.text_input("Display Name")
-                new_pw = st.text_input("Password", type="password")
-                new_role = st.selectbox("Account Role", ["parent", "teacher", "assistant"], format_func=lambda r: ROLE_LABELS[r])
+                new_un = st.text_input(_auth_bi("اسم المستخدم الجديد", "Username"))
+                new_name = st.text_input(_auth_bi("الاسم الظاهر", "Display Name"))
+                new_pw = st.text_input(_auth_bi("كلمة المرور الجديدة", "Password"), type="password")
+                new_role = st.selectbox(_auth_bi("نوع الحساب", "Account Role"), ["parent", "teacher", "assistant"], format_func=lambda r: ROLE_LABELS[r])
                 new_classes = st.multiselect("Assigned Classes", config["classes"], default=[sel_cls] if sel_cls in config["classes"] else [])
                 if st.form_submit_button("Create Account"):
                     un_clean = (new_un or "").strip().lower()
                     if not un_clean or not (new_pw or "").strip():
-                        st.error("Please enter username and password.")
+                        st.error(_auth_bi("يرجى إدخال اسم المستخدم وكلمة المرور.", "Please enter username and password."))
                     elif un_clean in config["users"]:
-                        st.error("Username already exists.")
+                        st.error(_auth_bi("اسم المستخدم موجود بالفعل.", "Username already exists."))
                     else:
                         config["users"][un_clean] = {
                             "name": (new_name or un_clean).strip(),
@@ -242,10 +256,10 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                             "child_name": _username_to_child_guess(un_clean) if new_role == "parent" else "",
                         }
                         save_access_config(config)
-                        st.success(f"Account '{un_clean}' created.")
+                        st.success(_auth_bi(f"تم إنشاء الحساب '{un_clean}'.", f"Account '{un_clean}' created."))
                         st.rerun()
 
-            st.markdown("**Manage Teachers, Assistants & Parents**")
+            st.markdown(_auth_bi("**إدارة المعلمات والمساعدات وأولياء الأمور**", "**Manage Teachers, Assistants & Parents**"))
             changed = False
             for un, ud in list(config["users"].items()):
                 if ud.get("role") in ("owner", "admin"):
@@ -259,22 +273,22 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                         changed = True
                 with u_col2:
                     st.write("")
-                    if st.button("Delete", key=f"del_user_{un}"):
+                    if st.button(_auth_bi("حذف", "Delete"), key=f"del_user_{un}"):
                         config["users"].pop(un, None)
                         save_access_config(config)
-                        st.success(f"Deleted user '{un}'.")
+                        st.success(_auth_bi(f"تم حذف المستخدم '{un}'.", f"Deleted user '{un}'."))
                         st.rerun()
 
-            if st.button("Save User Changes", key="save_perms_btn") and changed:
+            if st.button(_auth_bi("حفظ تعديلات المستخدمين", "Save User Changes"), key="save_perms_btn") and changed:
                 save_access_config(config)
-                st.success("Saved.")
+                st.success(_auth_bi("تم الحفظ.", "Saved."))
                 st.rerun()
 
         apps = load_applications()
         if apps:
             with st.expander(f"New Applications ({len(apps)})"):
                 for item in apps:
-                    st.write(f"- **{item.get('child_name') or item.get('name')}** | Age: {item.get('age', '')} | Phone: {item.get('phone', '')}")
+                    st.write(_auth_bi(f"- **{item.get('child_name') or item.get('name')}** | العمر: {item.get('age', '')} | الهاتف: {item.get('phone', '')}", f"- **{item.get('child_name') or item.get('name')}** | Age: {item.get('age', '')} | Phone: {item.get('phone', '')}"))
 
     derived_child = rec.get("child_name") or (_username_to_child_guess(username) if role == "parent" else "")
     return {
