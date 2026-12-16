@@ -494,12 +494,12 @@ def Get_child_bundle(cid):
 
 Init_state()
 _role_pages = {
-    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "🆕 New Children Requests"],
-    "teacher": ["👩‍🏫 Teachers Page"],
-    "assistant": ["👩‍🏫 Teachers Page"],
+    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "🆕 New Children Requests"],
+    "teacher": ["👩‍🏫 Teachers Page", "🆕 New Children Requests", "👑 Nursery Owners (Children)"],
+    "assistant": ["👩‍🏫 Teachers Page", "🆕 New Children Requests", "👑 Nursery Owners (Children)"],
     "parent": ["👨‍👩‍👧 Parents Page"],
 }
-_allowed_pages = _role_pages.get(_role, ["👨‍👩‍👧 Parents Page"])
+_allowed_pages = _role_pages.get(str(_role).strip().lower(), ["👨‍👩‍👧 Parents Page"])
 if "ui_lang" not in st.session_state:
     _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
     if _qp_lang in ("en", "english"):
@@ -512,7 +512,31 @@ ui_lang = st.sidebar.radio("🌐 Language / اللغة", ["العربية", "Eng
 st.session_state.ui_lang = ui_lang
 st.query_params["lang"] = "ar" if ui_lang == "العربية" else "en"
 _is_ar = (ui_lang == "العربية")
-Page = st.sidebar.radio("Select Page / اختر الصفحة", _allowed_pages, key="role_filtered_page_radio")
+
+if "pages_bar_open" not in st.session_state:
+    st.session_state.pages_bar_open = True
+if "active_page" not in st.session_state or st.session_state.active_page not in _allowed_pages:
+    st.session_state.active_page = _allowed_pages[0]
+
+_bar_toggle_label = _bi("☰ شريط الصفحات", "☰ Pages Bar")
+if st.button(_bar_toggle_label, key="toggle_pages_bar_btn"):
+    st.session_state.pages_bar_open = not st.session_state.pages_bar_open
+
+if st.session_state.pages_bar_open:
+    _cols = st.columns(max(1, len(_allowed_pages)))
+    for _idx, _pg in enumerate(_allowed_pages):
+        _is_sel = (st.session_state.active_page == _pg)
+        with _cols[_idx]:
+            if st.button(
+                ("✔ " if _is_sel else "") + _pg,
+                key=f"nav_btn_{_idx}_{str(_role)}",
+                use_container_width=True,
+                type="primary" if _is_sel else "secondary",
+            ):
+                st.session_state.active_page = _pg
+                st.rerun()
+
+Page = st.session_state.active_page
 
 if Page == "👑 Nursery Owners (Children)":
     st.subheader(_bi("إضافة وإدارة الأطفال", "Add & Manage Children"))
