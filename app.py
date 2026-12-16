@@ -183,6 +183,37 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+st.markdown(
+    """
+    <style>
+        @media (max-width: 768px) {
+            section[data-testid="stSidebar"][aria-expanded="false"] {
+                display: none !important;
+                visibility: hidden !important;
+                width: 0px !important;
+                min-width: 0px !important;
+                max-width: 0px !important;
+                border: none !important;
+            }
+            section[data-testid="stSidebar"][aria-expanded="true"] {
+                display: block !important;
+                visibility: visible !important;
+                width: 85vw !important;
+                min-width: 240px !important;
+                max-width: 320px !important;
+            }
+            section[data-testid="stSidebar"] * {
+                word-break: normal !important;
+                overflow-wrap: normal !important;
+                white-space: normal !important;
+            }
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 if "ui_lang" not in st.session_state:
     _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
     if _qp_lang in ("en", "english"):
