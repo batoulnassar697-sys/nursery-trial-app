@@ -131,6 +131,58 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+st.markdown(
+    """
+    <style>
+        /* منع تكسير الكلمات حرف بحرف في أي مكان */
+        .stApp, .stApp p, .stApp span, .stApp div, .stApp label {
+            word-break: normal !important;
+            overflow-wrap: break-word !important;
+        }
+        /* ضبط لون الخط الأسود الواضح */
+        .stApp, .stApp p, .stApp span, .stApp label, .stApp li,
+        .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
+        [data-testid="stMarkdownContainer"], [data-testid="stWidgetLabel"] {
+            color: #111827 !important;
+        }
+        /* إخفاء الخطوط الفاصلة العشوائية */
+        .stApp hr, [data-testid="stMarkdownContainer"] hr {
+            display: none !important;
+        }
+        /* ضبط المقاسات على شاشة الموبايل */
+        @media (max-width: 768px) {
+            [data-testid="stSidebar"][aria-expanded="false"] {
+                display: none !important;
+                width: 0px !important;
+                min-width: 0px !important;
+            }
+            [data-testid="stSidebar"][aria-expanded="true"] {
+                width: 80vw !important;
+                max-width: 300px !important;
+            }
+            h1, .stApp h1 {
+                font-size: 1.55rem !important;
+                line-height: 1.35 !important;
+            }
+            h2, .stApp h2 {
+                font-size: 1.25rem !important;
+                line-height: 1.35 !important;
+            }
+            h3, .stApp h3 {
+                font-size: 1.08rem !important;
+                line-height: 1.35 !important;
+            }
+            p, label, li, .stMarkdownContainer p {
+                font-size: 0.96rem !important;
+                line-height: 1.5 !important;
+            }
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 if "ui_lang" not in st.session_state:
     _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
     if _qp_lang in ("en", "english"):
