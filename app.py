@@ -76,7 +76,7 @@ if _mm_logo_file.exists():
     _mm_logo_encoded = _mm_b64.b64encode(_mm_logo_file.read_bytes()).decode("utf-8")
     st.markdown(
         f"""
-        <div style="display:flex; justify-content:center; margin: 4px 0 12px 0;">
+        <div class="mm-logo-wrap">
             <img src="data:image/jpeg;base64,{_mm_logo_encoded}" alt="Miss Mamy British Academy" style="max-width: 340px; width: 85%; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.08);" />
         </div>
         """,
@@ -322,6 +322,44 @@ st.markdown(
             }
             [data-testid="stDecoration"] {
                 display: none !important;
+            }
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+st.markdown(
+    """
+    <style>
+        /* توسيط اللوجو في منتصف الصفحة */
+        .mm-logo-wrap {
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+            width: 100% !important;
+            margin: 8px auto 16px auto !important;
+            text-align: center !important;
+        }
+        .mm-logo-wrap img {
+            display: block !important;
+            margin: 0 auto !important;
+            max-width: 380px !important;
+            width: 100% !important;
+            height: auto !important;
+            border-radius: 14px !important;
+        }
+        /* ضبط الخلفية على شاشات اللابتوب والكمبيوتر */
+        @media (min-width: 769px) {
+            .stApp {
+                background-position: center center !important;
+                background-size: cover !important;
+                background-repeat: no-repeat !important;
+            }
+            .main .block-container {
+                margin-left: auto !important;
+                margin-right: auto !important;
             }
         }
     </style>
