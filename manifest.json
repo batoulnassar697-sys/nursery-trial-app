@@ -1,11 +1,11 @@
 {
-  "name": "Nursery Trial App",
-  "short_name": "Nursery Trial",
-  "start_url": "/",
+  "name": "الحضانة | Nursery App",
+  "short_name": "الحضانة",
+  "start_url": ".",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#ff4b4b",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "icon.png",
