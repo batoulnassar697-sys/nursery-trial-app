@@ -20,11 +20,48 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private val targetUrl = "https://nursery-trial-app-26fiyd9uqy4opldwm9c7ee.streamlit.app/?lang=ar"
 
+    private fun injectBeigeWhiteBoxesCss(view: WebView?) {
+        val css = """
+            (function() {
+                var styleId = 'miss-mamy-beige-boxes-style';
+                if (document.getElementById(styleId)) return;
+                var style = document.createElement('style');
+                style.id = styleId;
+                style.innerHTML = `
+                    .stApp, [data-testid="stAppViewContainer"], .main, .block-container {
+                        background-color: #FFFFFF !important;
+                        color: #1F2937 !important;
+                    }
+                    [data-testid="stVerticalBlockBorderWrapper"],
+                    [data-testid="stExpander"],
+                    [data-testid="stForm"],
+                    [data-testid="stMetric"],
+                    [data-testid="stAlert"],
+                    .stDataFrame,
+                    div[class*="card"],
+                    div[class*="box"] {
+                        background-color: #FAF6F0 !important;
+                        color: #1F2937 !important;
+                        border-color: #E8DFD1 !important;
+                    }
+                    input, textarea, select, [data-baseweb="input"] > div, [data-baseweb="select"] > div {
+                        background-color: #FFFFFF !important;
+                        color: #1F2937 !important;
+                        border-color: #E2D8C8 !important;
+                    }
+                `;
+                document.head.appendChild(style);
+            })();
+        """.trimIndent()
+        view?.evaluateJavascript(css, null)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val rootLayout = FrameLayout(this).apply {
+            setBackgroundColor(Color.WHITE)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -32,6 +69,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         swipeRefresh = SwipeRefreshLayout(this).apply {
+            setBackgroundColor(Color.WHITE)
+            setColorSchemeColors(Color.parseColor("#0284C7"))
+            setProgressBackgroundColorSchemeColor(Color.parseColor("#FAF6F0"))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -39,6 +79,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView = WebView(this).apply {
+            setBackgroundColor(Color.WHITE)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -54,6 +95,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     swipeRefresh.isRefreshing = false
+                    injectBeigeWhiteBoxesCss(view)
                 }
             }
             webChromeClient = WebChromeClient()
