@@ -1,6 +1,10 @@
 [server]
-enableStaticServing = true
 headless = true
+enableStaticServing = true
+maxUploadSize = 500
+maxMessageSize = 500
+enableCORS = false
+enableXsrfProtection = false
 
 [theme]
 base = "light"

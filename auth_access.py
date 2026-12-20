@@ -48,37 +48,61 @@ def _build_default_config() -> dict:
         },
     }
 
+def _merge_configs(base: dict, override: dict) -> dict:
+    base = base if isinstance(base, dict) else {}
+    override = override if isinstance(override, dict) else {}
+    classes = list(dict.fromkeys(list(base.get("classes", [])) + list(override.get("classes", []))))
+    users = {}
+    for src_cfg in (base, override):
+        for uname, urec in (src_cfg.get("users") or {}).items():
+            if isinstance(urec, dict):
+                prev = users.get(uname, {})
+                users[uname] = {**prev, **urec}
+    return {
+        **base,
+        **override,
+        "classes": classes,
+        "users": users,
+    }
+
+
 def load_access_config() -> dict:
-    cfg = _build_default_config()
+    file_cfg = {}
     if ACCESS_FILE.exists():
         try:
-            d = json.loads(ACCESS_FILE.read_text(encoding="utf-8"))
-            if isinstance(d, dict) and "users" in d and "classes" in d:
-                return d
+            file_cfg = json.loads(ACCESS_FILE.read_text(encoding="utf-8"))
         except Exception:
-            pass
+            file_cfg = {}
+    db_cfg = {}
     try:
         from db_store import Load_db
         db = Load_db()
         if isinstance(db, dict) and isinstance(db.get("access_config"), dict):
-            d_db = db["access_config"]
-            if "users" in d_db and "classes" in d_db:
-                ACCESS_FILE.write_text(json.dumps(d_db, ensure_ascii=False, indent=2), encoding="utf-8")
-                return d_db
+            db_cfg = db["access_config"]
+    except Exception:
+        db_cfg = {}
+    merged = _merge_configs(db_cfg or _default_config(), file_cfg or {})
+    if not merged.get("users"):
+        merged = _default_config()
+    return merged
+
+
+def _sync_to_db(config: dict) -> None:
+    try:
+        from db_store import Load_db, Save_db
+        db = Load_db()
+        if isinstance(db, dict):
+            db["access_config"] = config
+            Save_db(db)
     except Exception:
         pass
-    ACCESS_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
-    return cfg
+
 
 def save_access_config(config: dict) -> None:
-    ACCESS_FILE.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
-    try:
-        from db_store import Save_db, Load_db
-        db = Load_db()
-        db["access_config"] = config
-        Save_db(db)
-    except Exception:
-        pass
+    cfg = config if isinstance(config, dict) else _default_config()
+    ACCESS_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    _sync_to_db(cfg)
+
 
 def load_applications() -> list:
     if APPS_FILE.exists():
@@ -95,16 +119,31 @@ def save_application(entry: dict) -> None:
     apps.append(entry)
     APPS_FILE.write_text(json.dumps(apps, ensure_ascii=False, indent=2), encoding="utf-8")
 
+def _norm_id(s: str) -> str:
+    return "".join(str(s or "").strip().lower().replace("_", " ").split())
+
 def _resolve_login_key(config: dict, identifier: str) -> str:
     raw = (identifier or "").strip().lower()
+    raw_norm = _norm_id(raw)
     users = config.get("users", {})
     if raw in users:
         return raw
     for uname, urec in users.items():
         if str(urec.get("role", "")).strip().lower() == "parent":
-            cname = str(urec.get("child_name", "")).strip().lower()
-            if cname and cname == raw:
-                return uname
+            candidates = [
+                urec.get("child_name", ""),
+                urec.get("name", ""),
+                uname,
+            ]
+            linked = urec.get("linked_children") or []
+            if isinstance(linked, list):
+                candidates.extend(linked)
+            elif isinstance(linked, str):
+                candidates.extend([x.strip() for x in linked.split(",") if x.strip()])
+            for c in candidates:
+                c_str = str(c or "").strip().lower()
+                if c_str and (c_str == raw or _norm_id(c_str) == raw_norm):
+                    return uname
     return raw
 
 def _verify_credentials(config: dict, username: str, password: str) -> tuple[bool, str]:
@@ -165,6 +204,17 @@ def require_login(config: dict) -> str | None:
             st.error(err)
 
     return None
+
+def _load_db_children() -> dict:
+    try:
+        from db_store import Load_db
+        db = Load_db()
+        if isinstance(db, dict) and isinstance(db.get("children"), dict):
+            return db["children"]
+    except Exception:
+        pass
+    return {}
+
 
 def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
     config.setdefault("classes", ["Class A", "Class B", "Baby Class"])
@@ -235,11 +285,20 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                         st.rerun()
 
             st.markdown(_auth_bi("**إنشاء حساب جديد (ولي أمر / معلمة / مساعدة)**", "**Create New Account (Parent / Teacher / Assistant)**"))
+            _db_children = _load_db_children()
+            _child_opts = [""] + [f"{ch.get('name', cid)} ({cid})" for cid, ch in _db_children.items()]
+            _child_map = {f"{ch.get('name', cid)} ({cid})": (cid, ch.get("name", cid)) for cid, ch in _db_children.items()}
+
             with st.form("create_user_form", clear_on_submit=True):
                 new_un = st.text_input(_auth_bi("اسم المستخدم الجديد", "Username"))
                 new_name = st.text_input(_auth_bi("الاسم الظاهر", "Display Name"))
                 new_pw = st.text_input(_auth_bi("كلمة المرور الجديدة", "Password"), type="password")
                 new_role = st.selectbox(_auth_bi("نوع الحساب", "Account Role"), ["parent", "teacher", "assistant"], format_func=lambda r: ROLE_LABELS[r])
+                new_child_opt = st.selectbox(
+                    _auth_bi("ربط بطفل (لولي الأمر)", "Link Child (for Parent)"),
+                    _child_opts,
+                    format_func=lambda x: _auth_bi("— بدون ربط —", "— None —") if x == "" else x,
+                )
                 new_classes = st.multiselect("Assigned Classes", config["classes"], default=[sel_cls] if sel_cls in config["classes"] else [])
                 if st.form_submit_button("Create Account"):
                     un_clean = (new_un or "").strip().lower()
@@ -248,41 +307,117 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
                     elif un_clean in config["users"]:
                         st.error(_auth_bi("اسم المستخدم موجود بالفعل.", "Username already exists."))
                     else:
+                        _sel_cid, _sel_cname = _child_map.get(new_child_opt, ("", ""))
                         config["users"][un_clean] = {
-                            "name": (new_name or un_clean).strip(),
+                            "name": (new_name or _sel_cname or un_clean).strip(),
                             "password_hash": _hash_password(new_pw),
                             "role": new_role,
+                            "child_name": (_sel_cname or _username_to_child_guess(un_clean)) if new_role == "parent" else "",
+                            "linked_children": ([_sel_cid] if (new_role == "parent" and _sel_cid) else []),
                             "classes": new_classes if new_classes else list(config["classes"][:1]),
-                            "child_name": _username_to_child_guess(un_clean) if new_role == "parent" else "",
                         }
                         save_access_config(config)
                         st.success(_auth_bi(f"تم إنشاء الحساب '{un_clean}'.", f"Account '{un_clean}' created."))
                         st.rerun()
 
-            st.markdown(_auth_bi("**إدارة المعلمات والمساعدات وأولياء الأمور**", "**Manage Teachers, Assistants & Parents**"))
-            changed = False
-            for un, ud in list(config["users"].items()):
-                if ud.get("role") in ("owner", "admin"):
-                    continue
-                cur = [c for c in ud.get("classes", []) if c in config["classes"]]
-                u_col1, u_col2 = st.columns([4, 1])
-                with u_col1:
-                    ch = st.multiselect(f"{ud.get('name', un)} ({un} - {ud.get('role')})", config["classes"], default=cur, key=f"perm_{un}")
-                    if ch != cur:
-                        ud["classes"] = ch
-                        changed = True
-                with u_col2:
-                    st.write("")
-                    if st.button(_auth_bi("حذف", "Delete"), key=f"del_user_{un}"):
-                        config["users"].pop(un, None)
-                        save_access_config(config)
-                        st.success(_auth_bi(f"تم حذف المستخدم '{un}'.", f"Deleted user '{un}'."))
-                        st.rerun()
+            st.markdown(_auth_bi("**فهرس وإدارة جميع الحسابات**", "**Accounts Directory & Management**"))
+            _users_all = config.get("users", {})
+            _teachers_list = [(u, d) for u, d in _users_all.items() if str(d.get("role", "")).strip().lower() in ("teacher", "assistant")]
+            _parents_list = [(u, d) for u, d in _users_all.items() if str(d.get("role", "")).strip().lower() == "parent"]
+            _owners_list = [(u, d) for u, d in _users_all.items() if str(d.get("role", "")).strip().lower() in ("owner", "admin")]
 
-            if st.button(_auth_bi("حفظ تعديلات المستخدمين", "Save User Changes"), key="save_perms_btn") and changed:
-                save_access_config(config)
-                st.success(_auth_bi("تم الحفظ.", "Saved."))
-                st.rerun()
+            _tab_t, _tab_p, _tab_o = st.tabs([
+                _auth_bi(f"👩‍🏫 المعلمات والمساعدات ({len(_teachers_list)})", f"👩‍🏫 Teachers & Assistants ({len(_teachers_list)})"),
+                _auth_bi(f"👨‍👩‍👧 أولياء الأمور ({len(_parents_list)})", f"👨‍👩‍👧 Parents ({len(_parents_list)})"),
+                _auth_bi(f"👑 الإدارة ({len(_owners_list)})", f"👑 Owners ({len(_owners_list)})"),
+            ])
+
+            def _render_account_card(un: str, ud: dict, is_owner_tab: bool = False):
+                _cur_role = str(ud.get("role", "teacher")).strip().lower()
+                _cur_classes = [c for c in ud.get("classes", []) if c in config["classes"]]
+                _label = f"{ud.get('name', un)}  |  @{un}  |  {ROLE_LABELS.get(_cur_role, _cur_role)}"
+                with st.expander(_label, expanded=False):
+                    with st.form(f"edit_acc_form_{un}", clear_on_submit=False):
+                        _ec1, _ec2 = st.columns(2)
+                        with _ec1:
+                            _e_name = st.text_input(_auth_bi("الاسم الظاهر", "Display Name"), value=str(ud.get("name", un)), key=f"en_{un}")
+                            _e_pass = st.text_input(_auth_bi("كلمة مرور جديدة (اختياري)", "New Password (optional)"), type="password", key=f"ep_{un}")
+                        with _ec2:
+                            if is_owner_tab:
+                                _e_role = _cur_role
+                                st.text_input(_auth_bi("نوع الحساب", "Account Role"), value="Owner", disabled=True, key=f"er_dis_{un}")
+                            else:
+                                _role_opts = ["teacher", "assistant", "parent"]
+                                _r_idx = _role_opts.index(_cur_role) if _cur_role in _role_opts else 0
+                                _e_role = st.selectbox(_auth_bi("نوع الحساب", "Account Role"), _role_opts, index=_r_idx, format_func=lambda r: ROLE_LABELS.get(r, r), key=f"er_{un}")
+                            _ec_db = _load_db_children()
+                            _ec_opts = [""] + [f"{ch.get('name', cid)} ({cid})" for cid, ch in _ec_db.items()]
+                            _ec_map = {f"{ch.get('name', cid)} ({cid})": (cid, ch.get("name", cid)) for cid, ch in _ec_db.items()}
+                            _ec_linked = ud.get("linked_children") or []
+                            _ec_cur_name = str(ud.get("child_name", "")).strip()
+                            _ec_default = ""
+                            for _opt, (_cid, _cname) in _ec_map.items():
+                                if _cid in _ec_linked or (_ec_cur_name and _cname.strip().lower() == _ec_cur_name.lower()):
+                                    _ec_default = _opt
+                                    break
+                            _ec_idx = _ec_opts.index(_ec_default) if _ec_default in _ec_opts else 0
+                            _e_child_sel = st.selectbox(
+                                _auth_bi("اسم الطفل (لولي الأمر)", "Child Name (for Parent)"),
+                                _ec_opts,
+                                index=_ec_idx,
+                                format_func=lambda x: _auth_bi("— بدون ربط —", "— None —") if x == "" else x,
+                                key=f"ec_{un}",
+                            )
+                            _e_child = _ec_map[_e_child_sel][1] if _e_child_sel in _ec_map else _ec_cur_name
+                            _e_linked_cids = [_ec_map[_e_child_sel][0]] if _e_child_sel in _ec_map else []
+
+                        if is_owner_tab:
+                            _e_classes = list(config["classes"])
+                            st.caption(_auth_bi("صلاحية الوصول: جميع الفصول", "Access: All Classes"))
+                        else:
+                            _e_classes = st.multiselect(_auth_bi("الفصول المخصصة", "Assigned Classes"), config["classes"], default=_cur_classes, key=f"ecl_{un}")
+
+                        _b1, _b2 = st.columns([3, 1])
+                        with _b1:
+                            _save_clicked = st.form_submit_button(_auth_bi("💾 حفظ التعديلات", "💾 Save Changes"), use_container_width=True)
+                        with _b2:
+                            _del_clicked = False if is_owner_tab else st.form_submit_button(_auth_bi("🗑️ حذف", "🗑️ Delete"), use_container_width=True)
+
+                        if _save_clicked:
+                            config["users"][un]["name"] = (_e_name or un).strip()
+                            config["users"][un]["role"] = _e_role
+                            config["users"][un]["classes"] = _e_classes if _e_classes else list(config["classes"][:1])
+                            config["users"][un]["child_name"] = (_e_child or "").strip() if _e_role == "parent" else ""
+                            config["users"][un]["linked_children"] = _e_linked_cids if _e_role == "parent" else []
+                            if (_e_pass or "").strip():
+                                config["users"][un]["password_hash"] = _hash_password(_e_pass.strip())
+                            save_access_config(config)
+                            st.success(_auth_bi(f"تم تحديث حساب '{un}' بنجاح.", f"Account '{un}' updated successfully."))
+                            st.rerun()
+
+                        if _del_clicked:
+                            config["users"].pop(un, None)
+                            save_access_config(config)
+                            st.success(_auth_bi(f"تم حذف الحساب '{un}'.", f"Deleted account '{un}'."))
+                            st.rerun()
+
+            with _tab_t:
+                if not _teachers_list:
+                    st.info(_auth_bi("لا توجد حسابات معلمات أو مساعدات حالياً.", "No teacher or assistant accounts yet."))
+                else:
+                    for _un, _ud in _teachers_list:
+                        _render_account_card(_un, _ud, is_owner_tab=False)
+
+            with _tab_p:
+                if not _parents_list:
+                    st.info(_auth_bi("لا توجد حسابات أولياء أمور حالياً.", "No parent accounts yet."))
+                else:
+                    for _un, _ud in _parents_list:
+                        _render_account_card(_un, _ud, is_owner_tab=False)
+
+            with _tab_o:
+                for _un, _ud in _owners_list:
+                    _render_account_card(_un, _ud, is_owner_tab=True)
 
         apps = load_applications()
         if apps:
@@ -296,4 +431,5 @@ def render_access_sidebar_and_admin(config: dict, username: str) -> dict:
         "role": role,
         "class_name": sel_cls,
         "child_name": derived_child,
+        "linked_children": rec.get("linked_children", []),
     }
