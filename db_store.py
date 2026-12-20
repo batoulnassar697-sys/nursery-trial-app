@@ -49,6 +49,9 @@ def _cached_pg_conn(url: str):
     conn.commit()
     return conn
 
+import threading
+_DB_LOCK = threading.Lock()
+
 def _get_pg_conn():
     url = _get_pg_url()
     if not url:
@@ -148,8 +151,9 @@ def Save_db(db):
                 conn.rollback()
             except Exception:
                 pass
-            _cached_pg_conn.clear()
-            _cached_pg_read.clear()
+            with _DB_LOCK:
+                _cached_pg_conn.clear()
+                _cached_pg_read.clear()
             st.session_state["db_last_error"] = f"PG Save error: {exc}"
 
     try:
@@ -165,7 +169,16 @@ def Save_db(db):
     for target in (DATA_FILE, _FALLBACK_DB):
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(payload, encoding="utf-8")
+            import os, tempfile
+            fd, tmp_name = tempfile.mkstemp(dir=str(target.parent), prefix=".tmp_", suffix=".json")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    f.write(payload)
+                os.replace(tmp_name, target)
+            except Exception:
+                try: os.unlink(tmp_name)
+                except Exception: pass
+                raise
         except Exception:
             continue
 
