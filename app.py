@@ -29,6 +29,35 @@ st.set_page_config(page_title="الحضانة | Nursery App", layout="wide")
 st.markdown(
     """
     <style>
+        :root {
+            color-scheme: light !important;
+        }
+        [data-testid="stForm"],
+        [data-testid="stExpander"],
+        [data-testid="stVerticalBlockBorderWrapper"],
+        .stAlert,
+        [data-baseweb="input"],
+        [data-baseweb="textarea"],
+        [data-baseweb="select"] > div {
+            background-color: rgba(255, 255, 255, 0.94) !important;
+            color: #111827 !important;
+        }
+        .stApp input,
+        .stApp textarea,
+        .stApp select {
+            background-color: #ffffff !important;
+            color: #111827 !important;
+            -webkit-text-fill-color: #111827 !important;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+st.markdown(
+    """
+    <style>
         header[data-testid="stHeader"],
         [data-testid="stToolbar"],
         [data-testid="stDecoration"],
