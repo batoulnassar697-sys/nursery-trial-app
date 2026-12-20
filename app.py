@@ -510,6 +510,7 @@ SUBJECT_MEDIA_SPECS = [
     ("english", "اللغة الإنجليزية", "English"),
     ("activities", "الأنشطة", "Activities"),
     ("booklet", "البوكليت", "Booklet"),
+    ("circle_time", "السيركل تايم / وقت الحلقة", "Circle Time"),
 ]
 
 def merge_subject_media(prev_media, base_media, uploads_by_subj, save_fn, cid, rdate):
@@ -698,6 +699,11 @@ elif Page == "👩‍🏫 Teachers Page":
             fr_top, fr_part = "", True
             fr_top, fr_part = (st.text_input("🇫🇷 French (Monday only)", placeholder="Bonjour"), st.checkbox("Participated in French", value=True, key="t_fp")) if is_mon else ("", False)
         c_notes = st.text_input(_bi("ملاحظات وقت الحلقة", "Circle Time Notes"), placeholder=_bi("ملاحظات المعلمة على المشاركة أو النطق", "Teacher notes on participation or pronunciation"))
+        _ct_c1, _ct_c2 = st.columns(2)
+        with _ct_c1:
+            st.file_uploader(_bi("صور وقت الحلقة (Circle Time)", "Circle Time Photos"), type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key=f"subj_imgs_circle_time_{sel_cid}_{rdate}")
+        with _ct_c2:
+            st.file_uploader(_bi("فيديوهات وقت الحلقة (Circle Time)", "Circle Time Videos"), type=["mp4","mov","webm","m4v"], accept_multiple_files=True, key=f"subj_vids_circle_time_{sel_cid}_{rdate}")
         st.divider()
         st.subheader(_bi("3️⃣ الوجبات (الإفطار، الغداء والسناك)، الأغراض وصورة إضافية", "3️⃣ Meals (Breakfast, Lunch & Snack), Items & Extra Photo"))
         st.info(_bi("ملاحظة: لا يتم تقديم حلويات أو فواكه أثناء الإفطار؛ يتم تقديمها في السناك بعد الغداء.", PARENT_FOOD_NOTE))
