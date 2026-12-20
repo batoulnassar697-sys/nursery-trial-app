@@ -1,5 +1,3 @@
-[theme]
-base = "light"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#FAF6F0"
-textColor = "#1F2937"
+[server]
+enableStaticServing = true
+headless = true

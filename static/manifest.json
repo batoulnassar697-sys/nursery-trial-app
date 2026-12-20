@@ -1,0 +1,23 @@
+{
+  "name": "الحضانة | Nursery App",
+  "short_name": "الحضانة",
+  "description": "Miss Mamy British Academy - Nursery Management App",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#ff4b4b",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
