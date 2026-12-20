@@ -513,6 +513,44 @@ SUBJECT_MEDIA_SPECS = [
     ("circle_time", "السيركل تايم / وقت الحلقة", "Circle Time"),
 ]
 
+CIRCLE_TIME_TAGS = [
+    ("arabic", "عربي", "Arabic"),
+    ("english", "إنجليزي", "English"),
+    ("games", "ألعاب", "Games"),
+    ("general", "عام / أخرى", "General"),
+]
+
+def normalize_media_item(item, default_tag="general"):
+    if isinstance(item, dict):
+        return {
+            "url": item.get("url") or item.get("path") or item.get("data", ""),
+            "tag": item.get("tag", default_tag),
+            "name": item.get("name", ""),
+        }
+    return {"url": item, "tag": default_tag, "name": ""}
+
+def circle_time_tag_label(tag):
+    labels = {k: _bi(ar, en) for k, ar, en in CIRCLE_TIME_TAGS}
+    return labels.get(tag, _bi("عام / أخرى", "General"))
+
+def append_circle_time_media(report_dict, media_kind, refs, tag):
+    key = "circle_time_photos" if media_kind == "img" else "circle_time_videos"
+    existing = [normalize_media_item(x) for x in report_dict.get(key, [])]
+    seen = {x.get("url") for x in existing if x.get("url")}
+    for ref in refs:
+        url = ref if isinstance(ref, str) else ref.get("url", "")
+        name = "" if isinstance(ref, str) else ref.get("name", "")
+        if url and url not in seen:
+            existing.append({"url": url, "tag": tag or "general", "name": name})
+            seen.add(url)
+    report_dict[key] = existing
+
+def filter_circle_time_media(items, selected_tag="all"):
+    norm = [normalize_media_item(x) for x in (items or [])]
+    if not selected_tag or selected_tag == "all":
+        return norm
+    return [x for x in norm if x.get("tag", "general") == selected_tag]
+
 def merge_subject_media(prev_media, base_media, uploads_by_subj, save_fn, cid, rdate):
     merged = {
         "booklet_photos": list(dict.fromkeys(list(prev_media.get("booklet_photos", [])) + list(base_media.get("booklet_photos", [])))),
@@ -553,8 +591,8 @@ def Get_child_bundle(cid):
 Init_state()
 _role_pages = {
     "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "🆕 New Children Requests"],
-    "teacher": ["👩‍🏫 Teachers Page", "🆕 New Children Requests", "👑 Nursery Owners (Children)"],
-    "assistant": ["👩‍🏫 Teachers Page", "🆕 New Children Requests", "👑 Nursery Owners (Children)"],
+    "teacher": ["👩‍🏫 Teachers Page"],
+    "assistant": ["👩‍🏫 Teachers Page"],
     "parent": ["👨‍👩‍👧 Parents Page"],
 }
 _allowed_pages = _role_pages.get(str(_role).strip().lower(), ["👨‍👩‍👧 Parents Page"])
@@ -595,6 +633,10 @@ if st.session_state.pages_bar_open:
                 st.rerun()
 
 Page = st.session_state.active_page
+
+if Page == "👑 Nursery Owners (Children)" and str(_role).strip().lower() != "owner":
+    st.error(_bi("هذه الصفحة مخصصة لصاحب الحضانة فقط.", "This page is restricted to the Nursery Owner only."))
+    st.stop()
 
 if Page == "👑 Nursery Owners (Children)":
     st.subheader(_bi("إضافة وإدارة الأطفال", "Add & Manage Children"))
@@ -699,6 +741,13 @@ elif Page == "👩‍🏫 Teachers Page":
             fr_top, fr_part = "", True
             fr_top, fr_part = (st.text_input("🇫🇷 French (Monday only)", placeholder="Bonjour"), st.checkbox("Participated in French", value=True, key="t_fp")) if is_mon else ("", False)
         c_notes = st.text_input(_bi("ملاحظات وقت الحلقة", "Circle Time Notes"), placeholder=_bi("ملاحظات المعلمة على المشاركة أو النطق", "Teacher notes on participation or pronunciation"))
+        _ct_tag_labels = {k: _bi(ar, en) for k, ar, en in CIRCLE_TIME_TAGS}
+        ct_tag = st.selectbox(
+            _bi("تصنيف فقرة وقت الحلقة", "Circle Time Category"),
+            options=[k for k, _, _ in CIRCLE_TIME_TAGS],
+            format_func=lambda k: _ct_tag_labels.get(k, k),
+            key=f"circle_time_tag_{sel_cid}_{rdate}",
+        )
         _ct_c1, _ct_c2 = st.columns(2)
         with _ct_c1:
             st.file_uploader(_bi("صور وقت الحلقة (Circle Time)", "Circle Time Photos"), type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key=f"subj_imgs_circle_time_{sel_cid}_{rdate}")
@@ -966,6 +1015,8 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
             for p_vid in list(dict.fromkeys(media_info.get("activity_videos", []) + media_info.get("booklet_videos", []))):
                 st.video(p_vid)
             for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
+                if _k == 'circle_time':
+                    continue
                 _imgs = list(dict.fromkeys(media_info.get(f"{_k}_photos", [])))
                 _vids = list(dict.fromkeys(media_info.get(f"{_k}_videos", [])))
                 if _imgs or _vids:
@@ -974,8 +1025,46 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
                         st.image(_ip, caption=f"{_en} — {Path(_ip).name}")
                     for _vp in _vids:
                         st.video(_vp)
+            _ct_media = media_info.get("circle_time_media", {}) if isinstance(media_info, dict) else {}
+            _ct_photos = list(_ct_media.get("photos", []) if isinstance(_ct_media, dict) else [])
+            _ct_videos = list(_ct_media.get("videos", []) if isinstance(_ct_media, dict) else [])
+            _seen_ct_p = {normalize_media_item(x).get("url") for x in _ct_photos if normalize_media_item(x).get("url")}
+            _seen_ct_v = {normalize_media_item(x).get("url") for x in _ct_videos if normalize_media_item(x).get("url")}
+            for _legacy_p in media_info.get("circle_time_photos", []) if isinstance(media_info, dict) else []:
+                _np = normalize_media_item(_legacy_p, default_tag="general")
+                if _np.get("url") and _np["url"] not in _seen_ct_p:
+                    _ct_photos.append(_np)
+                    _seen_ct_p.add(_np["url"])
+            for _legacy_v in media_info.get("circle_time_videos", []) if isinstance(media_info, dict) else []:
+                _nv = normalize_media_item(_legacy_v, default_tag="general")
+                if _nv.get("url") and _nv["url"] not in _seen_ct_v:
+                    _ct_videos.append(_nv)
+                    _seen_ct_v.add(_nv["url"])
+            if _ct_photos or _ct_videos:
+                st.markdown("#### " + _bi("وسائط وقت الحلقة (Circle Time)", "Circle Time Media"))
+                _ct_filter = st.selectbox(
+                    _bi("تصفية حسب النوع", "Filter by category"),
+                    options=["all"] + [k for k, _, _ in CIRCLE_TIME_TAGS],
+                    format_func=lambda k: _bi("الكل", "All") if k == "all" else circle_time_tag_label(k),
+                    key=f"ct_parent_filter_{sel_cid}_{rdate}",
+                )
+                for _item in filter_circle_time_media(_ct_photos, _ct_filter):
+                    _lbl = circle_time_tag_label(_item.get("tag", "general"))
+                    _cap = f"[{_lbl}] {_item.get('name') or Path(str(_item.get('url', ''))).name}"
+                    if _item.get("url"):
+                        st.image(_item["url"], caption=_cap)
+                for _item in filter_circle_time_media(_ct_videos, _ct_filter):
+                    _lbl = circle_time_tag_label(_item.get("tag", "general"))
+                    _cap = f"[{_lbl}] {_item.get('name') or Path(str(_item.get('url', ''))).name}"
+                    if _item.get("url"):
+                        st.caption(_cap)
+                        st.video(_item["url"])
         else:
             st.info(_bi("لا يوجد تقرير مسجل لهذا الطفل في التاريخ المحدد بعد.", "No report recorded for this child on the selected date yet."))
+
+if ("New Children Requests" in Page or "الاطفال الجداد" in Page) and str(_role).strip().lower() != "owner":
+    st.error(_bi("هذه الصفحة مخصصة لصاحب الحضانة فقط.", "This page is restricted to the Nursery Owner only."))
+    st.stop()
 
 if "New Children Requests" in Page or "الاطفال الجداد" in Page:
     st.header(_bi("🆕 طلبات التحاق الأطفال الجدد", "🆕 New Children Admission Requests"))
