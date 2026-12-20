@@ -501,6 +501,34 @@ except Exception:
     _d = pathlib.Path(tempfile.gettempdir()) / "nursery_media"
     _d.mkdir(parents=True, exist_ok=True)
 
+
+SUBJECT_MEDIA_SPECS = [
+    ("french", "الفرينش", "French"),
+    ("pe", "التربية البدنية (PE)", "P.E. (Physical Education)"),
+    ("quran", "القرآن", "Quran"),
+    ("arabic", "اللغة العربية", "Arabic"),
+    ("english", "اللغة الإنجليزية", "English"),
+    ("activities", "الأنشطة", "Activities"),
+    ("booklet", "البوكليت", "Booklet"),
+]
+
+def merge_subject_media(prev_media, base_media, uploads_by_subj, save_fn, cid, rdate):
+    merged = {
+        "booklet_photos": list(dict.fromkeys(list(prev_media.get("booklet_photos", [])) + list(base_media.get("booklet_photos", [])))),
+        "activity_videos": list(dict.fromkeys(list(prev_media.get("activity_videos", [])) + list(base_media.get("activity_videos", [])))),
+        "booklet_videos": list(dict.fromkeys(list(prev_media.get("booklet_videos", [])) + list(base_media.get("booklet_videos", [])))),
+        "extra_photos": list(dict.fromkeys(list(prev_media.get("extra_photos", [])) + list(base_media.get("extra_photos", [])))),
+        "bump_photos": list(dict.fromkeys(list(prev_media.get("bump_photos", [])) + list(base_media.get("bump_photos", [])))),
+    }
+    for key, _, _ in SUBJECT_MEDIA_SPECS:
+        u_imgs, u_vids = uploads_by_subj.get(key, ([], []))
+        s_imgs = save_fn(u_imgs, f"{cid}_{rdate}_{key}_img") if u_imgs else []
+        s_vids = save_fn(u_vids, f"{cid}_{rdate}_{key}_vid") if u_vids else []
+        ik, vk = f"{key}_photos", f"{key}_videos"
+        merged[ik] = list(dict.fromkeys(list(prev_media.get(ik, [])) + list(s_imgs)))
+        merged[vk] = list(dict.fromkeys(list(prev_media.get(vk, [])) + list(s_vids)))
+    return merged
+
 from db_store import Save_uploads, _get_pg_url, _cached_pg_conn, _get_pg_conn, _get_sqlite_conn, _cached_pg_read, Load_db, Save_db
 
 def Init_state():
@@ -750,7 +778,6 @@ elif Page == "👩‍🏫 Teachers Page":
             saved_book_vids = Save_uploads(book_videos, f"{sel_cid}_{rdate}_book_vid")
             saved_extra_imgs = Save_uploads(extra_photos, f"{sel_cid}_{rdate}_extra_img")
             saved_bump_imgs = Save_uploads(bump_photos, f"{sel_cid}_{rdate}_bump_img")
-            saved_bump_imgs = Save_uploads(bump_photos, f"{sel_cid}_{rdate}_bump_img")
             if act_name.strip():
                 al.Addactivity(rdate, act_name.strip(), act_cat)
                 al.Setstatus(rdate, act_name.strip(), act_done)
@@ -825,7 +852,10 @@ elif Page == "👩‍🏫 Teachers Page":
                     rep_final += f"\n[Incident / Bump Note]\n- {bump_note.strip()}\n"
             _latest_db = Load_db()
             _latest_db.setdefault("reports", {}).setdefault(sel_cid, {})[rdate] = rep_final
-            _latest_db.setdefault("media", {}).setdefault(sel_cid, {})[rdate] = {"booklet_photos": saved_book_imgs, "activity_videos": saved_act_vids, "booklet_videos": saved_book_vids, "extra_photos": saved_extra_imgs, "bump_photos": saved_bump_imgs}
+            _prev_m = _latest_db.get("media", {}).get(sel_cid, {}).get(rdate, {})
+            _base_m = {"booklet_photos": saved_book_imgs, "activity_videos": saved_act_vids, "booklet_videos": saved_book_vids, "extra_photos": saved_extra_imgs, "bump_photos": saved_bump_imgs}
+            _subj_u = {k: (st.session_state.get(f"subj_imgs_{k}_{sel_cid}_{rdate}", []), st.session_state.get(f"subj_vids_{k}_{sel_cid}_{rdate}", [])) for k, _, _ in SUBJECT_MEDIA_SPECS}
+            _latest_db.setdefault("media", {}).setdefault(sel_cid, {})[rdate] = merge_subject_media(_prev_m, _base_m, _subj_u, Save_uploads, sel_cid, rdate)
             Save_db(_latest_db)
             st.session_state.db = _latest_db
             st.success(_bi("تم حفظ التقرير اليومي والملاحظات والوسائط بنجاح!", "Daily report, notes & media saved successfully!"))
@@ -923,18 +953,21 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
                 mime="text/plain"
             )
 
-            for p_img in media_info.get("bump_photos", []):
-                if Path(p_img).exists():
-                    st.image(p_img, caption=f"Incident / Bump Photo — {Path(p_img).name}")
-            for p_img in media_info.get("bump_photos", []):
-                if Path(p_img).exists():
-                    st.image(p_img, caption=f"Incident / Bump Photo — {Path(p_img).name}")
-            for p_img in media_info.get("booklet_photos", []) + media_info.get("extra_photos", []):
-                if Path(p_img).exists():
-                    st.image(p_img, caption=Path(p_img).name)
-            for p_vid in media_info.get("activity_videos", []) + media_info.get("booklet_videos", []):
-                if Path(p_vid).exists():
-                    st.video(p_vid)
+            for p_img in list(dict.fromkeys(media_info.get("bump_photos", []))):
+                st.image(p_img, caption=f"Incident / Bump Photo — {Path(p_img).name}")
+            for p_img in list(dict.fromkeys(media_info.get("booklet_photos", []) + media_info.get("extra_photos", []))):
+                st.image(p_img, caption=Path(p_img).name)
+            for p_vid in list(dict.fromkeys(media_info.get("activity_videos", []) + media_info.get("booklet_videos", []))):
+                st.video(p_vid)
+            for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
+                _imgs = list(dict.fromkeys(media_info.get(f"{_k}_photos", [])))
+                _vids = list(dict.fromkeys(media_info.get(f"{_k}_videos", [])))
+                if _imgs or _vids:
+                    st.markdown(f"**{_ar} / {_en}**")
+                    for _ip in _imgs:
+                        st.image(_ip, caption=f"{_en} — {Path(_ip).name}")
+                    for _vp in _vids:
+                        st.video(_vp)
         else:
             st.info(_bi("لا يوجد تقرير مسجل لهذا الطفل في التاريخ المحدد بعد.", "No report recorded for this child on the selected date yet."))
 
