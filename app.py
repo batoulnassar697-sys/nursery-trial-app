@@ -571,6 +571,9 @@ def merge_subject_media(prev_media, base_media, uploads_by_subj, save_fn, cid, r
 
 from db_store import Save_uploads, _get_pg_url, _cached_pg_conn, _get_pg_conn, _get_sqlite_conn, _cached_pg_read, Load_db, Save_db
 
+if st.session_state.get("last_upload_debug"):
+    st.warning("DEBUG UPLOAD: " + str(st.session_state["last_upload_debug"]))
+
 def Init_state():
     if "db" not in st.session_state:
         st.session_state.db = Load_db()
@@ -655,6 +658,7 @@ if Page == "👑 Nursery Owners (Children)":
             cid = f"{cname.strip()}_{len(_latest_db['children'])+1}"
             _latest_db["children"][cid] = {"name": cname.strip(), "group": cgroup.strip(), "bottle_colors": [x.strip() for x in cbottles.split(",") if x.strip()], "lunchbox_colors": [x.strip() for x in clunch.split(",") if x.strip()]}
             Save_db(_latest_db)
+            st.session_state["last_upload_debug"] = str(st.session_state.get("last_upload_debug", "")) + f" | db_err={st.session_state.get('db_last_error') or 'none'}"
             st.session_state.db = _latest_db
             st.success(_bi(f"تم إضافة الطفل: {cname.strip()}", f"Added child: {cname.strip()}"))
             st.rerun()
