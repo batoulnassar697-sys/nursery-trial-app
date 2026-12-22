@@ -2,7 +2,8 @@
   "classes": [
     "Class A",
     "Class B",
-    "Baby Class"
+    "Baby Class",
+    "preschool"
   ],
   "users": {
     "owner": {
@@ -60,6 +61,27 @@
         "Class A"
       ],
       "child_name": "Adm"
+    },
+    "teacher_c1": {
+      "name": "Teacher C1",
+      "password_hash": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+      "role": "teacher",
+      "classes": [
+        "Baby Class"
+      ],
+      "child_name": ""
+    },
+    "lailamohamed": {
+      "name": "ليلي زكي",
+      "password_hash": "53c13bb2064e89726c22fdddc425d9933b441f09c23b3c51b0dfdd40d608bc52",
+      "role": "parent",
+      "classes": [
+        "preschool"
+      ],
+      "child_name": "Laila Mohamed",
+      "linked_children": [
+        "Laila Mohamed_1"
+      ]
     }
   }
 }
