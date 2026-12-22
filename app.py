@@ -983,6 +983,11 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
             f"report_dates={list(child_reports.keys())} | "
             f"media_keys={list(media_info.keys())}"
         )
+        st.json({
+            "booklet_photos": media_info.get("booklet_photos"),
+            "booklet_videos": media_info.get("booklet_videos"),
+            "extra_photos": media_info.get("extra_photos"),
+        })
 
 def _media_urls(items):
     out = []
