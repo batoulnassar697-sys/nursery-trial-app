@@ -187,35 +187,40 @@ def Save_db(db):
     st.session_state.setdefault("db_last_error", "")
 
     if _get_pg_url():
+        upsert_sql = """
+            INSERT INTO app_state (id, payload) VALUES (1, %s)
+            ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
+        """
+        conn = None
         try:
-            conn = _get_pg_conn()
-            if conn:
+            with _DB_LOCK:
+                conn = _get_pg_conn()
+                if not conn:
+                    raise RuntimeError("Postgres connection is unavailable")
                 try:
                     with conn.cursor() as cur:
-                        cur.execute("SELECT id FROM app_state WHERE id = 1 FOR UPDATE")
-                        cur.execute("""
-                            INSERT INTO app_state (id, payload) VALUES (1, %s)
-                            ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
-                        """, (payload,))
+                        cur.execute(upsert_sql, (payload,))
                     conn.commit()
                 except Exception:
-                    with _DB_LOCK:
-                        _cached_pg_conn.clear()
+                    try:
+                        conn.rollback()
+                    except Exception:
+                        pass
+                    _cached_pg_conn.clear()
                     conn = _get_pg_conn()
+                    if not conn:
+                        raise RuntimeError("Postgres reconnect failed")
                     with conn.cursor() as cur:
-                        cur.execute("SELECT id FROM app_state WHERE id = 1 FOR UPDATE")
-                        cur.execute("""
-                            INSERT INTO app_state (id, payload) VALUES (1, %s)
-                            ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
-                        """, (payload,))
+                        cur.execute(upsert_sql, (payload,))
                     conn.commit()
                 _cached_pg_read.clear()
-                st.session_state["db_last_error"] = ""
+            st.session_state["db_last_error"] = ""
         except Exception as exc:
-            try:
-                conn.rollback()
-            except Exception:
-                pass
+            if conn is not None:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
             with _DB_LOCK:
                 _cached_pg_conn.clear()
                 _cached_pg_read.clear()
@@ -234,20 +239,4 @@ def Save_db(db):
         conn.commit()
     except Exception:
         pass
-
-    for target in (DATA_FILE, _FALLBACK_DB):
-        try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            import os, tempfile
-            fd, tmp_name = tempfile.mkstemp(dir=str(target.parent), prefix=".tmp_", suffix=".json")
-            try:
-                with os.fdopen(fd, "w", encoding="utf-8") as f:
-                    f.write(payload)
-                os.replace(tmp_name, target)
-            except Exception:
-                try: os.unlink(tmp_name)
-                except Exception: pass
-                raise
-        except Exception:
-            continue
 
