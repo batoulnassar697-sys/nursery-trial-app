@@ -11,10 +11,18 @@ def Save_uploads(files, prefix):
     MEDIA_DIR.mkdir(parents=True, exist_ok=True)
     saved_paths = []
     for idx, f in enumerate(files or []):
-        raw_name = Path(getattr(f, "name", f"upload_{idx}")).name
-        target = MEDIA_DIR / f"{prefix}_{idx}_{raw_name}"
-        target.write_bytes(f.getbuffer())
-        saved_paths.append(str(target))
+        try:
+            raw_name = Path(getattr(f, "name", f"upload_{idx}")).name
+            safe_name = "".join(c if c.isalnum() or c in "._-" else "_" for c in raw_name) or f"upload_{idx}"
+            target = MEDIA_DIR / f"{prefix}_{idx}_{safe_name}"
+            data = f.getbuffer() if hasattr(f, "getbuffer") else f.getvalue()
+            target.write_bytes(data)
+            saved_paths.append(str(target))
+        except Exception as e:
+            try:
+                st.warning(f"Upload failed for {getattr(f, 'name', idx)}: {e}")
+            except Exception:
+                pass
     return saved_paths
 
 import os
