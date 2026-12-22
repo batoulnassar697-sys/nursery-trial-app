@@ -24,7 +24,8 @@
       "classes": [
         "Class A"
       ],
-      "child_name": ""
+      "child_name": "",
+      "class_group": "preschool"
     },
     "teacher_a2": {
       "name": "Teacher A2",
@@ -33,7 +34,8 @@
       "classes": [
         "Class A"
       ],
-      "child_name": ""
+      "child_name": "",
+      "class_group": "preschool"
     },
     "teacher_b1": {
       "name": "Teacher B1",
@@ -42,7 +44,8 @@
       "classes": [
         "Class B"
       ],
-      "child_name": ""
+      "child_name": "",
+      "class_group": "toddlers"
     },
     "parent_1": {
       "name": "Parent Omar",
@@ -69,7 +72,8 @@
       "classes": [
         "Baby Class"
       ],
-      "child_name": ""
+      "child_name": "",
+      "class_group": "infants"
     },
     "lailamohamed": {
       "name": "ليلي زكي",

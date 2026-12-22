@@ -978,6 +978,31 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
 
         media_info = fresh_db.get("media", {}).get(sel_cid, {}).get(rdate, {})
 
+def _is_url(val):
+    return isinstance(val, str) and val.strip().lower().startswith(("http://", "https://"))
+
+def _safe_show_image(path_or_url, caption):
+    if not path_or_url:
+        return
+    if _is_url(path_or_url) or os.path.exists(path_or_url):
+        try:
+            _safe_show_image(path_or_url, caption)
+        except Exception:
+            st.warning(_bi("تعذر عرض الصورة حالياً.", "Unable to display image right now."))
+    else:
+        st.info(_bi(f"الصورة غير متوفرة حالياً ({Path(str(path_or_url)).name}).", f"Image not available right now ({Path(str(path_or_url)).name})."))
+
+def _safe_show_video(path_or_url):
+    if not path_or_url:
+        return
+    if _is_url(path_or_url) or os.path.exists(path_or_url):
+        try:
+            st.video(path_or_url)
+        except Exception:
+            st.warning(_bi("تعذر تشغيل الفيديو حالياً.", "Unable to play video right now."))
+    else:
+        st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
+
         if rep_text:
             st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid]['name']} ({rdate})", f"📋 Daily Report — {children[sel_cid]['name']} ({rdate})"))
 
@@ -1012,9 +1037,9 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
             )
 
             for p_img in list(dict.fromkeys(media_info.get("bump_photos", []))):
-                st.image(p_img, caption=f"Incident / Bump Photo — {Path(p_img).name}")
+                _safe_show_image(p_img, f"Incident / Bump Photo — {Path(p_img).name}")
             for p_img in list(dict.fromkeys(media_info.get("booklet_photos", []) + media_info.get("extra_photos", []))):
-                st.image(p_img, caption=Path(p_img).name)
+                _safe_show_image(p_img, Path(p_img).name)
             for p_vid in list(dict.fromkeys(media_info.get("activity_videos", []) + media_info.get("booklet_videos", []))):
                 if p_vid and os.path.exists(p_vid):
                     try:
@@ -1031,9 +1056,9 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
                 if _imgs or _vids:
                     st.markdown(f"**{_ar} / {_en}**")
                     for _ip in _imgs:
-                        st.image(_ip, caption=f"{_en} — {Path(_ip).name}")
+                        _safe_show_image(_ip, f"{_en} — {Path(_ip).name}")
                     for _vp in _vids:
-                        st.video(_vp)
+                        _safe_show_video(_vp)
             _ct_media = media_info.get("circle_time_media", {}) if isinstance(media_info, dict) else {}
             _ct_photos = list(_ct_media.get("photos", []) if isinstance(_ct_media, dict) else [])
             _ct_videos = list(_ct_media.get("videos", []) if isinstance(_ct_media, dict) else [])
@@ -1061,7 +1086,7 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
                     _lbl = circle_time_tag_label(_item.get("tag", "general"))
                     _cap = f"[{_lbl}] {_item.get('name') or Path(str(_item.get('url', ''))).name}"
                     if _item.get("url"):
-                        st.image(_item["url"], caption=_cap)
+                        _safe_show_image(_item["url"], _cap)
                 for _item in filter_circle_time_media(_ct_videos, _ct_filter):
                     _lbl = circle_time_tag_label(_item.get("tag", "general"))
                     _cap = f"[{_lbl}] {_item.get('name') or Path(str(_item.get('url', ''))).name}"
@@ -1130,7 +1155,7 @@ if "New Children Requests" in Page or "الاطفال الجداد" in Page:
                                                         key=f"dl_{d_i}_{_a_idx}_{Path(_fp).name}"
                                                         )
                                                 else:
-                                                    st.image(_fp, caption=Path(_fp).name)
+                                                    _safe_show_image(_fp, Path(_fp).name)
 
                                             st.divider()
                                             act1, act2, act3 = st.columns(3)
