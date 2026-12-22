@@ -697,6 +697,8 @@ if Page == "👑 Nursery Owners (Children)":
                     st.rerun()
 
 elif Page == "👩‍🏫 Teachers Page":
+    if st.session_state.get("last_upload_debug"):
+        st.info("LAST UPLOAD: " + st.session_state["last_upload_debug"])
     _all_ch = st.session_state.db["children"]
     _eff_class = active_class or (session_info.get("class_group") if isinstance(session_info, dict) else "")
     if str(_role).strip().lower() in ("teacher", "assistant") and _eff_class:
@@ -836,7 +838,7 @@ elif Page == "👩‍🏫 Teachers Page":
             saved_book_vids = Save_uploads(book_videos, f"{sel_cid}_{rdate}_book_vid")
             saved_extra_imgs = Save_uploads(extra_photos, f"{sel_cid}_{rdate}_extra_img")
             saved_bump_imgs = Save_uploads(bump_photos, f"{sel_cid}_{rdate}_bump_img")
-            st.info(f"DEBUG upload counts: book_imgs={len(book_photos or [])}->{len(saved_book_imgs)}, book_vids={len(book_videos or [])}->{len(saved_book_vids)}, extra_imgs={len(extra_photos or [])}->{len(saved_extra_imgs)}")
+            st.session_state["last_upload_debug"] = f"book_imgs={len(book_photos or [])}->{len(saved_book_imgs)}, book_vids={len(book_videos or [])}->{len(saved_book_vids)}, extra_imgs={len(extra_photos or [])}->{len(saved_extra_imgs)} | saved_book_imgs={saved_book_imgs}"
             if act_name.strip():
                 al.Addactivity(rdate, act_name.strip(), act_cat)
                 al.Setstatus(rdate, act_name.strip(), act_done)
