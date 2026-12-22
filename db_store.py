@@ -7,15 +7,57 @@ import streamlit as st
 MEDIA_DIR = Path(__file__).resolve().parent / "uploaded_media"
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
+import urllib.request
+import urllib.error
+
+def _get_secret(name: str) -> str:
+    try:
+        if name in st.secrets:
+            return str(st.secrets[name]).strip()
+    except Exception:
+        pass
+    return os.environ.get(name, "").strip()
+
 def Save_uploads(files, prefix):
     MEDIA_DIR.mkdir(parents=True, exist_ok=True)
     saved_paths = []
+    sb_url = _get_secret("SUPABASE_URL").rstrip("/")
+    sb_key = _get_secret("SUPABASE_SERVICE_KEY")
+    sb_bucket = _get_secret("SUPABASE_MEDIA_BUCKET") or "nursery-media"
+
     for idx, f in enumerate(files or []):
         try:
             raw_name = Path(getattr(f, "name", f"upload_{idx}")).name
             safe_name = "".join(c if c.isalnum() or c in "._-" else "_" for c in raw_name) or f"upload_{idx}"
-            target = MEDIA_DIR / f"{prefix}_{idx}_{safe_name}"
-            data = f.getbuffer() if hasattr(f, "getbuffer") else f.getvalue()
+            obj_name = f"{prefix}_{idx}_{safe_name}"
+            data = bytes(f.getbuffer() if hasattr(f, "getbuffer") else f.getvalue())
+
+            if sb_url and sb_key:
+                upload_url = f"{sb_url}/storage/v1/object/{sb_bucket}/{obj_name}"
+                req = urllib.request.Request(
+                    upload_url,
+                    data=data,
+                    method="POST",
+                    headers={
+                        "Authorization": f"Bearer {sb_key}",
+                        "apikey": sb_key,
+                        "Content-Type": getattr(f, "type", None) or "application/octet-stream",
+                        "x-upsert": "true",
+                    },
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=30) as resp:
+                        if 200 <= resp.status < 300:
+                            public_url = f"{sb_url}/storage/v1/object/public/{sb_bucket}/{obj_name}"
+                            saved_paths.append(public_url)
+                            continue
+                except urllib.error.HTTPError as he:
+                    body = he.read().decode("utf-8", errors="ignore")
+                    st.warning(f"Supabase upload failed for {raw_name} ({he.code}): {body[:160]}")
+                except Exception as ue:
+                    st.warning(f"Supabase upload error for {raw_name}: {ue}")
+
+            target = MEDIA_DIR / obj_name
             target.write_bytes(data)
             saved_paths.append(str(target))
         except Exception as e:
@@ -24,7 +66,6 @@ def Save_uploads(files, prefix):
             except Exception:
                 pass
     return saved_paths
-
 import os
 import sqlite3
 
