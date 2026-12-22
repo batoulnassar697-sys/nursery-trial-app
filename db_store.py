@@ -116,6 +116,10 @@ def Load_db():
         except Exception as exc:
             _cached_pg_read.clear()
             st.session_state["db_last_error"] = f"PG Load error: {exc}"
+            try:
+                st.error(f"Database load error: {exc}")
+            except Exception:
+                pass
 
     try:
         conn = _get_sqlite_conn()
@@ -145,13 +149,25 @@ def Save_db(db):
         try:
             conn = _get_pg_conn()
             if conn:
-                with conn.cursor() as cur:
-                    cur.execute("SELECT id FROM app_state WHERE id = 1 FOR UPDATE")
-                    cur.execute("""
-                        INSERT INTO app_state (id, payload) VALUES (1, %s)
-                        ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
-                    """, (payload,))
-                conn.commit()
+                try:
+                    with conn.cursor() as cur:
+                        cur.execute("SELECT id FROM app_state WHERE id = 1 FOR UPDATE")
+                        cur.execute("""
+                            INSERT INTO app_state (id, payload) VALUES (1, %s)
+                            ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
+                        """, (payload,))
+                    conn.commit()
+                except Exception:
+                    with _DB_LOCK:
+                        _cached_pg_conn.clear()
+                    conn = _get_pg_conn()
+                    with conn.cursor() as cur:
+                        cur.execute("SELECT id FROM app_state WHERE id = 1 FOR UPDATE")
+                        cur.execute("""
+                            INSERT INTO app_state (id, payload) VALUES (1, %s)
+                            ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
+                        """, (payload,))
+                    conn.commit()
                 _cached_pg_read.clear()
                 st.session_state["db_last_error"] = ""
         except Exception as exc:
@@ -163,6 +179,10 @@ def Save_db(db):
                 _cached_pg_conn.clear()
                 _cached_pg_read.clear()
             st.session_state["db_last_error"] = f"PG Save error: {exc}"
+            try:
+                st.error(f"Database save error (changes were NOT saved to cloud): {exc}")
+            except Exception:
+                pass
 
     try:
         conn = _get_sqlite_conn()
