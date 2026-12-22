@@ -1,3 +1,4 @@
+import os
 import pathlib
 import tempfile
 from pathlib import Path as _P
@@ -697,8 +698,10 @@ if Page == "👑 Nursery Owners (Children)":
 
 elif Page == "👩‍🏫 Teachers Page":
     _all_ch = st.session_state.db["children"]
-    if str(_role).strip().lower() in ("teacher", "assistant") and active_class:
-        children = {k: v for k, v in _all_ch.items() if str(v.get("group", "")).strip().lower() == str(active_class).strip().lower()}
+    _eff_class = active_class or (session_info.get("class_group") if isinstance(session_info, dict) else "")
+    if str(_role).strip().lower() in ("teacher", "assistant") and _eff_class:
+        _norm = lambda s: " ".join(str(s or "").strip().lower().split())
+        children = {k: v for k, v in _all_ch.items() if _norm(v.get("group")) == _norm(_eff_class)}
     else:
         children = _all_ch
     if not children:
@@ -1013,7 +1016,13 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
             for p_img in list(dict.fromkeys(media_info.get("booklet_photos", []) + media_info.get("extra_photos", []))):
                 st.image(p_img, caption=Path(p_img).name)
             for p_vid in list(dict.fromkeys(media_info.get("activity_videos", []) + media_info.get("booklet_videos", []))):
-                st.video(p_vid)
+                if p_vid and os.path.exists(p_vid):
+                    try:
+                        st.video(p_vid)
+                    except Exception:
+                        st.warning(_bi("تعذر تشغيل الفيديو حالياً.", "Unable to play video right now."))
+                else:
+                    st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
             for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
                 if _k == 'circle_time':
                     continue
