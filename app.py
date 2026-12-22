@@ -986,7 +986,7 @@ def _safe_show_image(path_or_url, caption):
         return
     if _is_url(path_or_url) or os.path.exists(path_or_url):
         try:
-            _safe_show_image(path_or_url, caption)
+            st.image(path_or_url, caption=caption)
         except Exception:
             st.warning(_bi("تعذر عرض الصورة حالياً.", "Unable to display image right now."))
     else:
@@ -1041,13 +1041,7 @@ def _safe_show_video(path_or_url):
         for p_img in list(dict.fromkeys(media_info.get("booklet_photos", []) + media_info.get("extra_photos", []))):
             _safe_show_image(p_img, Path(p_img).name)
         for p_vid in list(dict.fromkeys(media_info.get("activity_videos", []) + media_info.get("booklet_videos", []))):
-            if p_vid and os.path.exists(p_vid):
-                try:
-                    st.video(p_vid)
-                except Exception:
-                    st.warning(_bi("تعذر تشغيل الفيديو حالياً.", "Unable to play video right now."))
-            else:
-                st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
+            _safe_show_video(p_vid)
         for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
             if _k == 'circle_time':
                 continue
