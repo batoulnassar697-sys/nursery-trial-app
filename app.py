@@ -698,7 +698,7 @@ if Page == "👑 Nursery Owners (Children)":
 elif Page == "👩‍🏫 Teachers Page":
     _all_ch = st.session_state.db["children"]
     if str(_role).strip().lower() in ("teacher", "assistant") and active_class:
-        children = {k: v for k, v in _all_ch.items() if str(v.get("group", "")).strip().lower() == str(active_class).strip().lower()} or _all_ch
+        children = {k: v for k, v in _all_ch.items() if str(v.get("group", "")).strip().lower() == str(active_class).strip().lower()}
     else:
         children = _all_ch
     if not children:
