@@ -1003,98 +1003,98 @@ def _safe_show_video(path_or_url):
     else:
         st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
 
-        if rep_text:
-            st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid]['name']} ({rdate})", f"📋 Daily Report — {children[sel_cid]['name']} ({rdate})"))
+    if rep_text:
+        st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid]['name']} ({rdate})", f"📋 Daily Report — {children[sel_cid]['name']} ({rdate})"))
 
-            # Split sections cleanly so text appears directly in the page
-            lines = rep_text.splitlines()
-            sections = {}
-            cur_sec = "Overview"
-            sections[cur_sec] = []
-            for ln in lines:
-                s = ln.strip()
-                if s.startswith("[") and s.endswith("]"):
-                    cur_sec = s[1:-1]
-                    sections.setdefault(cur_sec, [])
-                elif s.startswith("===") and s.endswith("==="):
-                    continue
-                elif s:
-                    sections[cur_sec].append(s)
+        # Split sections cleanly so text appears directly in the page
+        lines = rep_text.splitlines()
+        sections = {}
+        cur_sec = "Overview"
+        sections[cur_sec] = []
+        for ln in lines:
+            s = ln.strip()
+            if s.startswith("[") and s.endswith("]"):
+                cur_sec = s[1:-1]
+                sections.setdefault(cur_sec, [])
+            elif s.startswith("===") and s.endswith("==="):
+                continue
+            elif s:
+                sections[cur_sec].append(s)
 
-            for sec_title, sec_lines in sections.items():
-                if sec_title == "Overview" and not sec_lines:
-                    continue
-                with st.container(border=True):
-                    st.markdown(f"**{sec_title}**")
-                    for item_ln in sec_lines:
-                        st.markdown(item_ln if item_ln.startswith("-") else f"- {item_ln}")
+        for sec_title, sec_lines in sections.items():
+            if sec_title == "Overview" and not sec_lines:
+                continue
+            with st.container(border=True):
+                st.markdown(f"**{sec_title}**")
+                for item_ln in sec_lines:
+                    st.markdown(item_ln if item_ln.startswith("-") else f"- {item_ln}")
 
-            st.download_button(
-                "⬇️ Download Copy (.txt)",
-                data=rep_text,
-                file_name=f"{children[sel_cid]['name']}_{rdate}.txt",
-                mime="text/plain"
+        st.download_button(
+            "⬇️ Download Copy (.txt)",
+            data=rep_text,
+            file_name=f"{children[sel_cid]['name']}_{rdate}.txt",
+            mime="text/plain"
+        )
+
+        for p_img in list(dict.fromkeys(media_info.get("bump_photos", []))):
+            _safe_show_image(p_img, f"Incident / Bump Photo — {Path(p_img).name}")
+        for p_img in list(dict.fromkeys(media_info.get("booklet_photos", []) + media_info.get("extra_photos", []))):
+            _safe_show_image(p_img, Path(p_img).name)
+        for p_vid in list(dict.fromkeys(media_info.get("activity_videos", []) + media_info.get("booklet_videos", []))):
+            if p_vid and os.path.exists(p_vid):
+                try:
+                    st.video(p_vid)
+                except Exception:
+                    st.warning(_bi("تعذر تشغيل الفيديو حالياً.", "Unable to play video right now."))
+            else:
+                st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
+        for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
+            if _k == 'circle_time':
+                continue
+            _imgs = list(dict.fromkeys(media_info.get(f"{_k}_photos", [])))
+            _vids = list(dict.fromkeys(media_info.get(f"{_k}_videos", [])))
+            if _imgs or _vids:
+                st.markdown(f"**{_ar} / {_en}**")
+                for _ip in _imgs:
+                    _safe_show_image(_ip, f"{_en} — {Path(_ip).name}")
+                for _vp in _vids:
+                    _safe_show_video(_vp)
+        _ct_media = media_info.get("circle_time_media", {}) if isinstance(media_info, dict) else {}
+        _ct_photos = list(_ct_media.get("photos", []) if isinstance(_ct_media, dict) else [])
+        _ct_videos = list(_ct_media.get("videos", []) if isinstance(_ct_media, dict) else [])
+        _seen_ct_p = {normalize_media_item(x).get("url") for x in _ct_photos if normalize_media_item(x).get("url")}
+        _seen_ct_v = {normalize_media_item(x).get("url") for x in _ct_videos if normalize_media_item(x).get("url")}
+        for _legacy_p in media_info.get("circle_time_photos", []) if isinstance(media_info, dict) else []:
+            _np = normalize_media_item(_legacy_p, default_tag="general")
+            if _np.get("url") and _np["url"] not in _seen_ct_p:
+                _ct_photos.append(_np)
+                _seen_ct_p.add(_np["url"])
+        for _legacy_v in media_info.get("circle_time_videos", []) if isinstance(media_info, dict) else []:
+            _nv = normalize_media_item(_legacy_v, default_tag="general")
+            if _nv.get("url") and _nv["url"] not in _seen_ct_v:
+                _ct_videos.append(_nv)
+                _seen_ct_v.add(_nv["url"])
+        if _ct_photos or _ct_videos:
+            st.markdown("#### " + _bi("وسائط وقت الحلقة (Circle Time)", "Circle Time Media"))
+            _ct_filter = st.selectbox(
+                _bi("تصفية حسب النوع", "Filter by category"),
+                options=["all"] + [k for k, _, _ in CIRCLE_TIME_TAGS],
+                format_func=lambda k: _bi("الكل", "All") if k == "all" else circle_time_tag_label(k),
+                key=f"ct_parent_filter_{sel_cid}_{rdate}",
             )
-
-            for p_img in list(dict.fromkeys(media_info.get("bump_photos", []))):
-                _safe_show_image(p_img, f"Incident / Bump Photo — {Path(p_img).name}")
-            for p_img in list(dict.fromkeys(media_info.get("booklet_photos", []) + media_info.get("extra_photos", []))):
-                _safe_show_image(p_img, Path(p_img).name)
-            for p_vid in list(dict.fromkeys(media_info.get("activity_videos", []) + media_info.get("booklet_videos", []))):
-                if p_vid and os.path.exists(p_vid):
-                    try:
-                        st.video(p_vid)
-                    except Exception:
-                        st.warning(_bi("تعذر تشغيل الفيديو حالياً.", "Unable to play video right now."))
-                else:
-                    st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
-            for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
-                if _k == 'circle_time':
-                    continue
-                _imgs = list(dict.fromkeys(media_info.get(f"{_k}_photos", [])))
-                _vids = list(dict.fromkeys(media_info.get(f"{_k}_videos", [])))
-                if _imgs or _vids:
-                    st.markdown(f"**{_ar} / {_en}**")
-                    for _ip in _imgs:
-                        _safe_show_image(_ip, f"{_en} — {Path(_ip).name}")
-                    for _vp in _vids:
-                        _safe_show_video(_vp)
-            _ct_media = media_info.get("circle_time_media", {}) if isinstance(media_info, dict) else {}
-            _ct_photos = list(_ct_media.get("photos", []) if isinstance(_ct_media, dict) else [])
-            _ct_videos = list(_ct_media.get("videos", []) if isinstance(_ct_media, dict) else [])
-            _seen_ct_p = {normalize_media_item(x).get("url") for x in _ct_photos if normalize_media_item(x).get("url")}
-            _seen_ct_v = {normalize_media_item(x).get("url") for x in _ct_videos if normalize_media_item(x).get("url")}
-            for _legacy_p in media_info.get("circle_time_photos", []) if isinstance(media_info, dict) else []:
-                _np = normalize_media_item(_legacy_p, default_tag="general")
-                if _np.get("url") and _np["url"] not in _seen_ct_p:
-                    _ct_photos.append(_np)
-                    _seen_ct_p.add(_np["url"])
-            for _legacy_v in media_info.get("circle_time_videos", []) if isinstance(media_info, dict) else []:
-                _nv = normalize_media_item(_legacy_v, default_tag="general")
-                if _nv.get("url") and _nv["url"] not in _seen_ct_v:
-                    _ct_videos.append(_nv)
-                    _seen_ct_v.add(_nv["url"])
-            if _ct_photos or _ct_videos:
-                st.markdown("#### " + _bi("وسائط وقت الحلقة (Circle Time)", "Circle Time Media"))
-                _ct_filter = st.selectbox(
-                    _bi("تصفية حسب النوع", "Filter by category"),
-                    options=["all"] + [k for k, _, _ in CIRCLE_TIME_TAGS],
-                    format_func=lambda k: _bi("الكل", "All") if k == "all" else circle_time_tag_label(k),
-                    key=f"ct_parent_filter_{sel_cid}_{rdate}",
-                )
-                for _item in filter_circle_time_media(_ct_photos, _ct_filter):
-                    _lbl = circle_time_tag_label(_item.get("tag", "general"))
-                    _cap = f"[{_lbl}] {_item.get('name') or Path(str(_item.get('url', ''))).name}"
-                    if _item.get("url"):
-                        _safe_show_image(_item["url"], _cap)
-                for _item in filter_circle_time_media(_ct_videos, _ct_filter):
-                    _lbl = circle_time_tag_label(_item.get("tag", "general"))
-                    _cap = f"[{_lbl}] {_item.get('name') or Path(str(_item.get('url', ''))).name}"
-                    if _item.get("url"):
-                        st.caption(_cap)
-                        st.video(_item["url"])
-        else:
-            st.info(_bi("لا يوجد تقرير مسجل لهذا الطفل في التاريخ المحدد بعد.", "No report recorded for this child on the selected date yet."))
+            for _item in filter_circle_time_media(_ct_photos, _ct_filter):
+                _lbl = circle_time_tag_label(_item.get("tag", "general"))
+                _cap = f"[{_lbl}] {_item.get('name') or Path(str(_item.get('url', ''))).name}"
+                if _item.get("url"):
+                    _safe_show_image(_item["url"], _cap)
+            for _item in filter_circle_time_media(_ct_videos, _ct_filter):
+                _lbl = circle_time_tag_label(_item.get("tag", "general"))
+                _cap = f"[{_lbl}] {_item.get('name') or Path(str(_item.get('url', ''))).name}"
+                if _item.get("url"):
+                    st.caption(_cap)
+                    st.video(_item["url"])
+    else:
+        st.info(_bi("لا يوجد تقرير مسجل لهذا الطفل في التاريخ المحدد بعد.", "No report recorded for this child on the selected date yet."))
 
 if ("New Children Requests" in Page or "الاطفال الجداد" in Page) and str(_role).strip().lower() != "owner":
     st.error(_bi("هذه الصفحة مخصصة لصاحب الحضانة فقط.", "This page is restricted to the Nursery Owner only."))
