@@ -836,6 +836,7 @@ elif Page == "👩‍🏫 Teachers Page":
             saved_book_vids = Save_uploads(book_videos, f"{sel_cid}_{rdate}_book_vid")
             saved_extra_imgs = Save_uploads(extra_photos, f"{sel_cid}_{rdate}_extra_img")
             saved_bump_imgs = Save_uploads(bump_photos, f"{sel_cid}_{rdate}_bump_img")
+            st.info(f"DEBUG upload counts: book_imgs={len(book_photos or [])}->{len(saved_book_imgs)}, book_vids={len(book_videos or [])}->{len(saved_book_vids)}, extra_imgs={len(extra_photos or [])}->{len(saved_extra_imgs)}")
             if act_name.strip():
                 al.Addactivity(rdate, act_name.strip(), act_cat)
                 al.Setstatus(rdate, act_name.strip(), act_done)
