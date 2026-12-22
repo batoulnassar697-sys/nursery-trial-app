@@ -977,6 +977,12 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
             rdate = latest_date
 
         media_info = fresh_db.get("media", {}).get(sel_cid, {}).get(rdate, {})
+        st.caption(
+            f"DB err: {st.session_state.get('db_last_error') or 'none'} | "
+            f"cid={sel_cid} | rdate={rdate} | "
+            f"report_dates={list(child_reports.keys())} | "
+            f"media_keys={list(media_info.keys())}"
+        )
 
 def _is_url(val):
     return isinstance(val, str) and val.strip().lower().startswith(("http://", "https://"))
