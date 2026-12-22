@@ -984,6 +984,27 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
             f"media_keys={list(media_info.keys())}"
         )
 
+def _media_urls(items):
+    out = []
+    seen = set()
+    for item in items or []:
+        if isinstance(item, dict):
+            val = item.get("url") or item.get("path") or ""
+        else:
+            val = item
+        s = str(val).strip() if val is not None else ""
+        if s and s not in seen:
+            seen.add(s)
+            out.append(s)
+    return out
+
+def _media_name(val, fallback="media"):
+    s = str(val or "").strip()
+    if not s:
+        return fallback
+    clean = s.split("?", 1)[0].rstrip("/")
+    return Path(clean).name or fallback
+
 def _is_url(val):
     return isinstance(val, str) and val.strip().lower().startswith(("http://", "https://"))
 
@@ -1042,21 +1063,21 @@ def _safe_show_video(path_or_url):
             mime="text/plain"
         )
 
-        for p_img in list(dict.fromkeys(media_info.get("bump_photos", []))):
-            _safe_show_image(p_img, f"Incident / Bump Photo — {Path(p_img).name}")
-        for p_img in list(dict.fromkeys(media_info.get("booklet_photos", []) + media_info.get("extra_photos", []))):
-            _safe_show_image(p_img, Path(p_img).name)
-        for p_vid in list(dict.fromkeys(media_info.get("activity_videos", []) + media_info.get("booklet_videos", []))):
+        for p_img in _media_urls(media_info.get("bump_photos", [])):
+            _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
+        for p_img in _media_urls(list(media_info.get("booklet_photos", [])) + list(media_info.get("extra_photos", []))):
+            _safe_show_image(p_img, _media_name(p_img))
+        for p_vid in _media_urls(list(media_info.get("activity_videos", [])) + list(media_info.get("booklet_videos", []))):
             _safe_show_video(p_vid)
         for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
             if _k == 'circle_time':
                 continue
-            _imgs = list(dict.fromkeys(media_info.get(f"{_k}_photos", [])))
-            _vids = list(dict.fromkeys(media_info.get(f"{_k}_videos", [])))
+            _imgs = _media_urls(media_info.get(f"{_k}_photos", []))
+            _vids = _media_urls(media_info.get(f"{_k}_videos", []))
             if _imgs or _vids:
                 st.markdown(f"**{_ar} / {_en}**")
                 for _ip in _imgs:
-                    _safe_show_image(_ip, f"{_en} — {Path(_ip).name}")
+                    _safe_show_image(_ip, f"{_en} — {_media_name(_ip)}")
                 for _vp in _vids:
                     _safe_show_video(_vp)
         _ct_media = media_info.get("circle_time_media", {}) if isinstance(media_info, dict) else {}
