@@ -571,9 +571,6 @@ def merge_subject_media(prev_media, base_media, uploads_by_subj, save_fn, cid, r
 
 from db_store import Save_uploads, _get_pg_url, _cached_pg_conn, _get_pg_conn, _get_sqlite_conn, _cached_pg_read, Load_db, Save_db
 
-if st.session_state.get("last_upload_debug"):
-    st.warning("DEBUG UPLOAD: " + str(st.session_state["last_upload_debug"]))
-
 def Init_state():
     if "db" not in st.session_state:
         st.session_state.db = Load_db()
@@ -593,6 +590,8 @@ def Get_child_bundle(cid):
     return st.session_state.child_reports[cid]
 
 Init_state()
+if st.session_state.get("last_upload_debug"):
+    st.warning("DEBUG UPLOAD: " + str(st.session_state["last_upload_debug"]))
 _role_pages = {
     "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "🆕 New Children Requests"],
     "teacher": ["👩‍🏫 Teachers Page"],
