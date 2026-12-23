@@ -1065,6 +1065,8 @@ def _safe_show_video(path_or_url):
             file_name=f"{children[sel_cid]['name']}_{rdate}.txt",
             mime="text/plain"
         )
+        with st.expander(_bi("عرض النص الكامل للتقرير", "View Full Report Text"), expanded=True):
+            st.text_area("report_full_view", value=rep_text, height=260, disabled=True, label_visibility="collapsed")
 
         for p_img in _media_urls(media_info.get("bump_photos", [])):
             _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
