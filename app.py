@@ -601,7 +601,7 @@ def Get_child_bundle(cid):
 
 Init_state()
 _role_pages = {
-    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "🆕 New Children Requests"],
+    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "👨‍👩‍👧 Parents Page", "🆕 New Children Requests"],
     "teacher": ["👩‍🏫 Teachers Page"],
     "assistant": ["👩‍🏫 Teachers Page"],
     "parent": ["👨‍👩‍👧 Parents Page"],
