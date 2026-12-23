@@ -1012,6 +1012,11 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
                 f"لا يوجد تقرير محفوظ للطفل {sel_cid} بتاريخ {rdate}.",
                 f"No daily report saved for {sel_cid} on {rdate}."
             ))
+        else:
+            if str(_role).strip().lower() in ("owner", "admin"):
+                st.caption(f"DBG_DIRECT cid={sel_cid} rdate={rdate} type={type(rep_text).__name__} len={len(str(rep_text))} err={st.session_state.get('db_last_error','')[:80]}")
+            st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid].get('name', sel_cid)} ({rdate})", f"📋 Daily Report — {children[sel_cid].get('name', sel_cid)} ({rdate})"))
+            st.markdown(str(rep_text).replace("\n", "  \n"))
 
 def _media_urls(items):
     out = []
