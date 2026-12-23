@@ -724,7 +724,7 @@ elif Page == "👩‍🏫 Teachers Page":
             act_name = st.text_input(_bi("اسم النشاط أو اللعبة", "Activity / Game Name"), placeholder=_bi("تلوين / صلصال", "Painting / Play Dough"))
             act_cat = st.selectbox(_bi("تصنيف النشاط", "Activity Category"), getattr(Activitylog, "VALIDCATEGORIES", ["Art","Music","Play","Sensory","Motor","PE"]))
             act_done = st.checkbox(_bi("تم إكمال النشاط أو اللعبة", "Activity / Game Completed"), value=True)
-            act_videos = st.file_uploader(_bi("رفع فيديوهات الأنشطة والألعاب", "Upload Activity / Games Videos"), type=["mp4","mov","avi","webm"], accept_multiple_files=True, key="act_vid")
+            act_videos = st.file_uploader(_bi("رفع فيديوهات الأنشطة والألعاب", "Upload Activity / Games Videos"), type=["mp4","mov","avi","webm"], accept_multiple_files=True, key=f"act_vid_{sel_cid}_{rdate}")
             pe_name, pe_done = "", True
             if is_tue:
                 pe_name = st.text_input(_bi("نشاط بدني / رياضة (الثلاثاء فقط)", "PE Activity (Tuesday only)"), placeholder=_bi("جري وتوازن", "Running & Balance"))
@@ -733,8 +733,8 @@ elif Page == "👩‍🏫 Teachers Page":
             b_type = st.text_input(_bi("نوع الكتاب / البوكلت المحلول", "Booklet Type Solved"), placeholder=_bi("صوتيات / حساب / تلوين", "Phonics / Math / Coloring"))
             b_pages = st.number_input(_bi("عدد الصفحات المحلولة", "Pages Solved"), min_value=1, value=2)
             b_done = st.checkbox(_bi("تم إكمال جزء الكتاب", "Booklet Part Completed"), value=True)
-            book_photos = st.file_uploader(_bi("رفع صور كتاب الطفل", "Upload Child Booklet Photos"), type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key="book_img")
-            book_videos = st.file_uploader(_bi("رفع فيديوهات الكتاب", "Upload Booklet Videos"), type=["mp4","mov","avi","webm"], accept_multiple_files=True, key="book_vid")
+            book_photos = st.file_uploader(_bi("رفع صور كتاب الطفل", "Upload Child Booklet Photos"), type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key=f"book_img_{sel_cid}_{rdate}")
+            book_videos = st.file_uploader(_bi("رفع فيديوهات الكتاب", "Upload Booklet Videos"), type=["mp4","mov","avi","webm"], accept_multiple_files=True, key=f"book_vid_{sel_cid}_{rdate}")
         st.divider()
         st.subheader(_bi("2️⃣ وقت الحلقة (قرآن - عربي - إنجليزي", "2️⃣ Circle Time (Quran - Arabic - English"))
         s1, s2 = st.columns(2)
@@ -792,7 +792,7 @@ elif Page == "👩‍🏫 Teachers Page":
                 ns_stat = st.text_input(_bi(f"حالة طعام الحضانة لـ {p_name}", f"{p_name} Nursery Status"), value=default_ns, key=f"ns_{p_name}")
             meal_inputs[p_name] = (p_choice, hb_food, hs_stat, nb_food, ns_stat)
 
-        extra_photos = st.file_uploader(_bi("رفع صورة إضافية (وجبة / عامة)", "Upload Extra Photo (Meal / General)"), type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key="extra_img")
+        extra_photos = st.file_uploader(_bi("رفع صورة إضافية (وجبة / عامة)", "Upload Extra Photo (Meal / General)"), type=["png","jpg","jpeg","webp"], accept_multiple_files=True, key=f"extra_img_{sel_cid}_{rdate}")
         st.divider()
         st.subheader("💤 القيلولة (Nap Time)" if _is_ar else "💤 Nap Time")
         _nap_opts = ["لا", "نعم"] if _is_ar else ["No", "Yes"]
@@ -836,11 +836,16 @@ elif Page == "👩‍🏫 Teachers Page":
         with mh2:
             m_notes = st.text_input(_bi("ملاحظة شهرية", "Monthly Note"), placeholder=_bi("تدريب يومي داخل الفصل", "Practicing daily in class"))
         if st.button(_bi("حفظ التقرير اليومي", "Save Daily Report"), type="primary"):
-            saved_act_vids = Save_uploads(act_videos, f"{sel_cid}_{rdate}_act_vid")
-            saved_book_imgs = Save_uploads(book_photos, f"{sel_cid}_{rdate}_book_img")
-            saved_book_vids = Save_uploads(book_videos, f"{sel_cid}_{rdate}_book_vid")
-            saved_extra_imgs = Save_uploads(extra_photos, f"{sel_cid}_{rdate}_extra_img")
-            saved_bump_imgs = Save_uploads(bump_photos, f"{sel_cid}_{rdate}_bump_img")
+            _act_vids_in = act_videos or st.session_state.get(f"act_vid_{sel_cid}_{rdate}") or []
+            _book_imgs_in = book_photos or st.session_state.get(f"book_img_{sel_cid}_{rdate}") or []
+            _book_vids_in = book_videos or st.session_state.get(f"book_vid_{sel_cid}_{rdate}") or []
+            _extra_imgs_in = extra_photos or st.session_state.get(f"extra_img_{sel_cid}_{rdate}") or []
+            _bump_imgs_in = bump_photos or st.session_state.get(f"incident_bump_photo_{sel_cid}_{rdate}") or []
+            saved_act_vids = Save_uploads(_act_vids_in, f"{sel_cid}_{rdate}_act_vid")
+            saved_book_imgs = Save_uploads(_book_imgs_in, f"{sel_cid}_{rdate}_book_img")
+            saved_book_vids = Save_uploads(_book_vids_in, f"{sel_cid}_{rdate}_book_vid")
+            saved_extra_imgs = Save_uploads(_extra_imgs_in, f"{sel_cid}_{rdate}_extra_img")
+            saved_bump_imgs = Save_uploads(_bump_imgs_in, f"{sel_cid}_{rdate}_bump_img")
             st.session_state["last_upload_debug"] = f"book_imgs={len(book_photos or [])}->{len(saved_book_imgs)}, book_vids={len(book_videos or [])}->{len(saved_book_vids)}, extra_imgs={len(extra_photos or [])}->{len(saved_extra_imgs)} | saved_book_imgs={saved_book_imgs}"
             if act_name.strip():
                 al.Addactivity(rdate, act_name.strip(), act_cat)
