@@ -1060,7 +1060,8 @@ def _safe_show_video(path_or_url):
         st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
 
     if str(_role).strip().lower() in ("owner", "admin"):
-        st.caption(f"DBG cid={sel_cid} rdate={rdate} keys={list(child_reports.keys())} type={type(rep_text).__name__} len={len(rep_text) if isinstance(rep_text, str) else -1}")
+        _pg_on = bool(db_store._get_pg_url()) if hasattr(db_store, "_get_pg_url") else False
+        st.caption(f"DBG pg={_pg_on} cid={sel_cid} rdate={rdate} keys={list(child_reports.keys())} type={type(rep_text).__name__} len={len(rep_text) if isinstance(rep_text, str) else -1}")
     if rep_text:
         st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid]['name']} ({rdate})", f"📋 Daily Report — {children[sel_cid]['name']} ({rdate})"))
         with st.expander(_bi("عرض النص الكامل للتقرير", "Show full report text"), expanded=True):
