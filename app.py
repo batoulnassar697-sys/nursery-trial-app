@@ -1061,6 +1061,8 @@ def _safe_show_video(path_or_url):
 
     if rep_text:
         st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid]['name']} ({rdate})", f"📋 Daily Report — {children[sel_cid]['name']} ({rdate})"))
+        with st.expander(_bi("عرض النص الكامل للتقرير", "Show full report text"), expanded=True):
+            st.markdown(rep_text.replace("\n", "  \n"))
 
         # Split sections cleanly so text appears directly in the page
         lines = rep_text.splitlines()
@@ -1090,12 +1092,13 @@ def _safe_show_video(path_or_url):
 
         st.download_button(
             "⬇️ Download Copy (.txt)",
-            data=rep_text,
+            data=str(rep_text),
             file_name=f"{children[sel_cid]['name']}_{rdate}.txt",
-            mime="text/plain"
+            mime="text/plain",
+            key=f"dl_rep_{sel_cid}_{rdate}"
         )
-        with st.expander(_bi("عرض النص الكامل للتقرير", "View Full Report Text"), expanded=True):
-            st.text_area("report_full_view", value=rep_text, height=260, disabled=True, label_visibility="collapsed")
+        st.markdown(_bi("**النص الكامل للتقرير:**", "**Full Report Text:**"))
+        st.code(str(rep_text), language=None)
 
         for p_img in _media_urls(media_info.get("bump_photos", [])):
             _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
