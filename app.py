@@ -983,17 +983,6 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
             rdate = latest_date
 
         media_info = fresh_db.get("media", {}).get(sel_cid, {}).get(rdate, {})
-        st.caption(
-            f"DB err: {st.session_state.get('db_last_error') or 'none'} | "
-            f"cid={sel_cid} | rdate={rdate} | "
-            f"report_dates={list(child_reports.keys())} | "
-            f"media_keys={list(media_info.keys())}"
-        )
-        st.json({
-            "booklet_photos": media_info.get("booklet_photos"),
-            "booklet_videos": media_info.get("booklet_videos"),
-            "extra_photos": media_info.get("extra_photos"),
-        })
 
 def _media_urls(items):
     out = []
@@ -1064,8 +1053,11 @@ def _safe_show_video(path_or_url):
                 continue
             with st.container(border=True):
                 st.markdown(f"**{sec_title}**")
-                for item_ln in sec_lines:
-                    st.markdown(item_ln if item_ln.startswith("-") else f"- {item_ln}")
+                clean_body = "\n".join(
+                    item_ln if item_ln.strip().startswith(("-", "•")) else f"- {item_ln.strip()}"
+                    for item_ln in sec_lines if item_ln.strip()
+                )
+                st.text(clean_body or "-")
 
         st.download_button(
             "⬇️ Download Copy (.txt)",
