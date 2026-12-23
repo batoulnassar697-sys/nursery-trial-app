@@ -25,6 +25,7 @@ def Save_uploads(files, prefix):
     sb_key = _get_secret("SUPABASE_SERVICE_KEY")
     sb_bucket = _get_secret("SUPABASE_MEDIA_BUCKET") or "nursery-media"
 
+    print(f"[Save_uploads] prefix={prefix} count={len(files or [])} sb_url_set={bool(sb_url)} bucket={sb_bucket}", flush=True)
     for idx, f in enumerate(files or []):
         try:
             raw_name = Path(getattr(f, "name", f"upload_{idx}")).name
@@ -54,8 +55,10 @@ def Save_uploads(files, prefix):
                 except urllib.error.HTTPError as he:
                     body = he.read().decode("utf-8", errors="ignore")
                     st.warning(f"Supabase upload failed for {raw_name} ({he.code}): {body[:160]}")
+                    print(f"[Save_uploads] HTTPError {obj_name} {he.code}: {body[:160]}", flush=True)
                 except Exception as ue:
                     st.warning(f"Supabase upload error for {raw_name}: {ue}")
+                    print(f"[Save_uploads] EXC {obj_name}: {ue}", flush=True)
 
             target = MEDIA_DIR / obj_name
             target.write_bytes(data)
