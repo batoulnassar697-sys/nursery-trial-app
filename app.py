@@ -1013,8 +1013,6 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
                 f"No daily report saved for {sel_cid} on {rdate}."
             ))
         else:
-            if str(_role).strip().lower() in ("owner", "admin"):
-                st.caption(f"DBG_DIRECT cid={sel_cid} rdate={rdate} type={type(rep_text).__name__} len={len(str(rep_text))} err={st.session_state.get('db_last_error','')[:80]}")
             st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid].get('name', sel_cid)} ({rdate})", f"📋 Daily Report — {children[sel_cid].get('name', sel_cid)} ({rdate})"))
             st.markdown(str(rep_text).replace("\n", "  \n"))
 
@@ -1068,7 +1066,6 @@ def _safe_show_video(path_or_url):
         _pg_on = bool(db_store._get_pg_url()) if hasattr(db_store, "_get_pg_url") else False
         _db_err = st.session_state.get("db_last_error", "")
         _db_state = "err" if _db_err else "ok_or_local"
-        st.caption(f"DBG db={_db_state} cid={sel_cid} rdate={rdate} keys={list(child_reports.keys())} type={type(rep_text).__name__} len={len(rep_text) if isinstance(rep_text, str) else -1} err={_db_err[:60]}")
     if rep_text:
         st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid]['name']} ({rdate})", f"📋 Daily Report — {children[sel_cid]['name']} ({rdate})"))
         with st.expander(_bi("عرض النص الكامل للتقرير", "Show full report text"), expanded=True):
