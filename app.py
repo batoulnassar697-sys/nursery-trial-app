@@ -488,7 +488,7 @@ _role = session_info.get("role", "teacher")
 st.markdown("<link rel=\"manifest\" href=\"manifest.json\"><link rel=\"apple-touch-icon\" href=\"icon.png\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-title\" content=\"الحضانة\"><meta name=\"theme-color\" content=\"#ff4b4b\">", unsafe_allow_html=True)
 if "sw_registered" not in st.session_state:
     st.session_state.sw_registered = True
-    _st_components.html("<script>if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update())); }</script>", height=1)
+    st.iframe("<script>if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update())); }</script>", height=1)
 
 st.title("🏫 الحضانة | Nursery App" if st.session_state.get("ui_lang", "العربية") == "العربية" else "🏫 Nursery App")
 BASE_DIR = Path("/home/mariam/nursery_app")

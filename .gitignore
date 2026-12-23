@@ -15,3 +15,5 @@ uploaded_media/
 uploads/
 *.apk
 data/app_lock_state.json
+nursery.db*
+backup_before_reset_*.json
