@@ -552,13 +552,23 @@ def filter_circle_time_media(items, selected_tag="all"):
         return norm
     return [x for x in norm if x.get("tag", "general") == selected_tag]
 
+def _merge_media_list(prev_items, new_items):
+    out = []
+    seen = set()
+    for item in list(prev_items or []) + list(new_items or []):
+        key = item.get("url") or item.get("path") or str(item) if isinstance(item, dict) else str(item)
+        if key and key not in seen:
+            seen.add(key)
+            out.append(item)
+    return out
+
 def merge_subject_media(prev_media, base_media, uploads_by_subj, save_fn, cid, rdate):
     merged = {
-        "booklet_photos": list(dict.fromkeys(list(prev_media.get("booklet_photos", [])) + list(base_media.get("booklet_photos", [])))),
-        "activity_videos": list(dict.fromkeys(list(prev_media.get("activity_videos", [])) + list(base_media.get("activity_videos", [])))),
-        "booklet_videos": list(dict.fromkeys(list(prev_media.get("booklet_videos", [])) + list(base_media.get("booklet_videos", [])))),
-        "extra_photos": list(dict.fromkeys(list(prev_media.get("extra_photos", [])) + list(base_media.get("extra_photos", [])))),
-        "bump_photos": list(dict.fromkeys(list(prev_media.get("bump_photos", [])) + list(base_media.get("bump_photos", [])))),
+        "booklet_photos": _merge_media_list(prev_media.get("booklet_photos", []), base_media.get("booklet_photos", [])),
+        "activity_videos": _merge_media_list(prev_media.get("activity_videos", []), base_media.get("activity_videos", [])),
+        "booklet_videos": _merge_media_list(prev_media.get("booklet_videos", []), base_media.get("booklet_videos", [])),
+        "extra_photos": _merge_media_list(prev_media.get("extra_photos", []), base_media.get("extra_photos", [])),
+        "bump_photos": _merge_media_list(prev_media.get("bump_photos", []), base_media.get("bump_photos", [])),
     }
     for key, _, _ in SUBJECT_MEDIA_SPECS:
         u_imgs, u_vids = uploads_by_subj.get(key, ([], []))
