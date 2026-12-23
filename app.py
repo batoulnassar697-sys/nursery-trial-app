@@ -601,7 +601,7 @@ def Get_child_bundle(cid):
 
 Init_state()
 _role_pages = {
-    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "🆕 New Children Requests"],
+    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "🆕 New Children Requests"],
     "teacher": ["👩‍🏫 Teachers Page"],
     "assistant": ["👩‍🏫 Teachers Page"],
     "parent": ["👨‍👩‍👧 Parents Page"],
@@ -982,16 +982,31 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
         rdate = picked.strftime("%Y-%m-%d")
         st.info(_bi("ملاحظة: لا يتم تقديم حلويات أو فواكه أثناء الإفطار؛ يتم تقديمها في السناك بعد الغداء.", PARENT_FOOD_NOTE))
 
-        child_reports = fresh_db.get("reports", {}).get(sel_cid, {})
-        rep_text = child_reports.get(rdate)
+        reports_map = fresh_db.get("reports", {}) or {}
+        media_map = fresh_db.get("media", {}) or {}
 
+        def _lookup_child_bucket(bucket, cid):
+            if not isinstance(bucket, dict):
+                return {}
+            if cid in bucket and isinstance(bucket[cid], dict):
+                return bucket[cid]
+            target = str(cid).strip().lower()
+            for k, v in bucket.items():
+                if str(k).strip().lower() == target and isinstance(v, dict):
+                    return v
+            return {}
+
+        child_reports = _lookup_child_bucket(reports_map, sel_cid)
+        child_media = _lookup_child_bucket(media_map, sel_cid)
+
+        rep_text = child_reports.get(rdate)
         if not rep_text and child_reports:
             latest_date = sorted(child_reports.keys())[-1]
             st.warning(_bi(f"لا يوجد تقرير لتاريخ {rdate}. يتم عرض أحدث تقرير محفوظ لهذا الطفل ({latest_date}):", f"No report for {rdate}. Showing latest saved report for this child ({latest_date}):"))
             rep_text = child_reports[latest_date]
             rdate = latest_date
 
-        media_info = fresh_db.get("media", {}).get(sel_cid, {}).get(rdate, {})
+        media_info = child_media.get(rdate, {})
 
 def _media_urls(items):
     out = []
