@@ -590,8 +590,6 @@ def Get_child_bundle(cid):
     return st.session_state.child_reports[cid]
 
 Init_state()
-if st.session_state.get("last_upload_debug"):
-    st.warning("DEBUG UPLOAD: " + str(st.session_state["last_upload_debug"]))
 _role_pages = {
     "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "🆕 New Children Requests"],
     "teacher": ["👩‍🏫 Teachers Page"],
@@ -657,7 +655,6 @@ if Page == "👑 Nursery Owners (Children)":
             cid = f"{cname.strip()}_{len(_latest_db['children'])+1}"
             _latest_db["children"][cid] = {"name": cname.strip(), "group": cgroup.strip(), "bottle_colors": [x.strip() for x in cbottles.split(",") if x.strip()], "lunchbox_colors": [x.strip() for x in clunch.split(",") if x.strip()]}
             Save_db(_latest_db)
-            st.session_state["last_upload_debug"] = str(st.session_state.get("last_upload_debug", "")) + f" | db_err={st.session_state.get('db_last_error') or 'none'}"
             st.session_state.db = _latest_db
             st.success(_bi(f"تم إضافة الطفل: {cname.strip()}", f"Added child: {cname.strip()}"))
             st.rerun()
@@ -700,8 +697,6 @@ if Page == "👑 Nursery Owners (Children)":
                     st.rerun()
 
 elif Page == "👩‍🏫 Teachers Page":
-    if st.session_state.get("last_upload_debug"):
-        st.info("LAST UPLOAD: " + st.session_state["last_upload_debug"])
     _all_ch = st.session_state.db["children"]
     _eff_class = active_class or (session_info.get("class_group") if isinstance(session_info, dict) else "")
     if str(_role).strip().lower() in ("teacher", "assistant") and _eff_class:
@@ -846,7 +841,6 @@ elif Page == "👩‍🏫 Teachers Page":
             saved_book_vids = Save_uploads(_book_vids_in, f"{sel_cid}_{rdate}_book_vid")
             saved_extra_imgs = Save_uploads(_extra_imgs_in, f"{sel_cid}_{rdate}_extra_img")
             saved_bump_imgs = Save_uploads(_bump_imgs_in, f"{sel_cid}_{rdate}_bump_img")
-            st.session_state["last_upload_debug"] = f"book_imgs={len(book_photos or [])}->{len(saved_book_imgs)}, book_vids={len(book_videos or [])}->{len(saved_book_vids)}, extra_imgs={len(extra_photos or [])}->{len(saved_extra_imgs)} | saved_book_imgs={saved_book_imgs}"
             if act_name.strip():
                 al.Addactivity(rdate, act_name.strip(), act_cat)
                 al.Setstatus(rdate, act_name.strip(), act_done)
