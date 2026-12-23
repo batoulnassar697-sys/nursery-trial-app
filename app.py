@@ -1059,6 +1059,8 @@ def _safe_show_video(path_or_url):
     else:
         st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
 
+    if str(_role).strip().lower() in ("owner", "admin"):
+        st.caption(f"DBG cid={sel_cid} rdate={rdate} keys={list(child_reports.keys())} type={type(rep_text).__name__} len={len(rep_text) if isinstance(rep_text, str) else -1}")
     if rep_text:
         st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid]['name']} ({rdate})", f"📋 Daily Report — {children[sel_cid]['name']} ({rdate})"))
         with st.expander(_bi("عرض النص الكامل للتقرير", "Show full report text"), expanded=True):
