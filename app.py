@@ -601,7 +601,7 @@ def Get_child_bundle(cid):
 
 Init_state()
 _role_pages = {
-    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "👨‍👩‍👧 Parents Page", "🆕 New Children Requests"],
+    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "🆕 New Children Requests"],
     "teacher": ["👩‍🏫 Teachers Page"],
     "assistant": ["👩‍🏫 Teachers Page"],
     "parent": ["👨‍👩‍👧 Parents Page"],
@@ -1007,6 +1007,11 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
             rdate = latest_date
 
         media_info = child_media.get(rdate, {})
+        if not rep_text:
+            st.info(_bi(
+                f"لا يوجد تقرير محفوظ للطفل {sel_cid} بتاريخ {rdate}.",
+                f"No daily report saved for {sel_cid} on {rdate}."
+            ))
 
 def _media_urls(items):
     out = []
