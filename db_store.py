@@ -27,28 +27,34 @@ def Save_uploads(files, prefix):
 
     for idx, f in enumerate(files or []):
         try:
-            raw_name = Path(getattr(f, "name", f"upload_{idx}")).name
+            _ctrl = re.compile(r"[\x00-\x1f\x7f]+")
+            clean_sb_url = _ctrl.sub("", str(sb_url or "")).strip().rstrip("/")
+            clean_sb_bucket = _ctrl.sub("", str(sb_bucket or "")).strip().strip("/")
+            clean_sb_key = _ctrl.sub("", str(sb_key or "")).strip()
+            clean_prefix = re.sub(r"[^A-Za-z0-9._-]+", "_", _ctrl.sub("", str(prefix or ""))).strip("_") or "media"
+            raw_name = _ctrl.sub("", Path(getattr(f, "name", f"upload_{idx}")).name).strip()
             safe_name = "".join(c if c.isalnum() or c in "._-" else "_" for c in raw_name) or f"upload_{idx}"
-            obj_name = f"{prefix}_{idx}_{safe_name}"
+            obj_name = f"{clean_prefix}_{idx}_{safe_name}"
             data = bytes(f.getbuffer() if hasattr(f, "getbuffer") else f.getvalue())
+            content_type = _ctrl.sub("", str(getattr(f, "type", None) or "application/octet-stream")).strip() or "application/octet-stream"
 
-            if sb_url and sb_key:
-                upload_url = f"{sb_url}/storage/v1/object/{sb_bucket}/{obj_name}"
+            if clean_sb_url and clean_sb_key and clean_sb_bucket:
+                upload_url = f"{clean_sb_url}/storage/v1/object/{clean_sb_bucket}/{obj_name}"
                 req = urllib.request.Request(
                     upload_url,
                     data=data,
                     method="POST",
                     headers={
-                        "Authorization": f"Bearer {sb_key}",
-                        "apikey": sb_key,
-                        "Content-Type": getattr(f, "type", None) or "application/octet-stream",
+                        "Authorization": f"Bearer {clean_sb_key}",
+                        "apikey": clean_sb_key,
+                        "Content-Type": content_type,
                         "x-upsert": "true",
                     },
                 )
                 try:
                     with urllib.request.urlopen(req, timeout=30) as resp:
                         if 200 <= resp.status < 300:
-                            public_url = f"{sb_url}/storage/v1/object/public/{sb_bucket}/{obj_name}"
+                            public_url = f"{clean_sb_url}/storage/v1/object/public/{clean_sb_bucket}/{obj_name}"
                             saved_paths.append(public_url)
                             continue
                 except urllib.error.HTTPError as he:
