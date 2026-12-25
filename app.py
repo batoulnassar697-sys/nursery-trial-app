@@ -1023,6 +1023,52 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
             st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid].get('name', sel_cid)} ({rdate})", f"📋 Daily Report — {children[sel_cid].get('name', sel_cid)} ({rdate})"))
             st.markdown(str(rep_text).replace("\n", "  \n"))
 
+        if isinstance(media_info, dict):
+            for p_img in _media_urls(media_info.get("bump_photos", [])):
+                _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
+            for p_img in _media_urls(list(media_info.get("booklet_photos", [])) + list(media_info.get("extra_photos", []))):
+                _safe_show_image(p_img, _media_name(p_img))
+            if str(_role).strip().lower() in ("owner", "admin"):
+                _non_empty = {k: len(v) if isinstance(v, (list, dict)) else 1 for k, v in media_info.items() if v}
+                _avail = list(child_media.keys()) if isinstance(child_media, dict) else []
+                st.caption(f"MEDIA_CHK rdate={rdate} non_empty={_non_empty} avail_dates={_avail[-5:]}")
+            for p_vid in _media_urls(list(media_info.get("activity_videos", [])) + list(media_info.get("booklet_videos", []))):
+                _safe_show_video(p_vid)
+            for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
+                if _k == "circle_time":
+                    continue
+                _imgs = _media_urls(media_info.get(f"{_k}_photos", []))
+                _vids = _media_urls(media_info.get(f"{_k}_videos", []))
+                if _imgs or _vids:
+                    st.markdown(f"**{_ar} / {_en}**")
+                    for _ip in _imgs:
+                        _safe_show_image(_ip, f"{_en} — {_media_name(_ip)}")
+                    for _vp in _vids:
+                        _safe_show_video(_vp)
+            _ct_media = media_info.get("circle_time_media", {}) if isinstance(media_info.get("circle_time_media", {}), dict) else {}
+            _ct_photos = list(_ct_media.get("photos", []) or [])
+            _ct_videos = list(_ct_media.get("videos", []) or [])
+            _seen_ct_p = {normalize_media_item(x).get("url") for x in _ct_photos if normalize_media_item(x).get("url")}
+            _seen_ct_v = {normalize_media_item(x).get("url") for x in _ct_videos if normalize_media_item(x).get("url")}
+            for _legacy_p in media_info.get("circle_time_photos", []) or []:
+                _np = normalize_media_item(_legacy_p, default_tag="general")
+                if _np.get("url") and _np["url"] not in _seen_ct_p:
+                    _ct_photos.append(_np)
+                    _seen_ct_p.add(_np["url"])
+            for _legacy_v in media_info.get("circle_time_videos", []) or []:
+                _nv = normalize_media_item(_legacy_v, default_tag="general")
+                if _nv.get("url") and _nv["url"] not in _seen_ct_v:
+                    _ct_videos.append(_nv)
+                    _seen_ct_v.add(_nv["url"])
+            if _ct_photos or _ct_videos:
+                st.markdown(_bi("**وقت الحلقة / Circle Time**", "**Circle Time**"))
+                for _cp in _ct_photos:
+                    _url = normalize_media_item(_cp).get("url") or _cp
+                    _safe_show_image(_url, f"Circle Time — {_media_name(_url)}")
+                for _cv in _ct_videos:
+                    _url = normalize_media_item(_cv).get("url") or _cv
+                    _safe_show_video(_url)
+
 def _media_urls(items):
     out = []
     seen = set()
