@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 BASE_DIR = Path(__file__).resolve().parent
 import pathlib, tempfile
 import hashlib, json, os, sqlite3, time, zlib
