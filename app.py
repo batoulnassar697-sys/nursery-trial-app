@@ -982,6 +982,40 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
         rdate = picked.strftime("%Y-%m-%d")
         st.info(_bi("ملاحظة: لا يتم تقديم حلويات أو فواكه أثناء الإفطار؛ يتم تقديمها في السناك بعد الغداء.", PARENT_FOOD_NOTE))
 
+        reports_map = fresh_db.get("reports", {}) or {}
+        media_map = fresh_db.get("media", {}) or {}
+
+        def _lookup_child_bucket(bucket, cid):
+            if not isinstance(bucket, dict):
+                return {}
+            if cid in bucket and isinstance(bucket[cid], dict):
+                return bucket[cid]
+            target = str(cid).strip().lower()
+            for k, v in bucket.items():
+                if str(k).strip().lower() == target and isinstance(v, dict):
+                    return v
+            return {}
+
+        child_reports = _lookup_child_bucket(reports_map, sel_cid)
+        child_media = _lookup_child_bucket(media_map, sel_cid)
+
+        rep_text = child_reports.get(rdate)
+        if not rep_text and child_reports:
+            latest_date = sorted(child_reports.keys())[-1]
+            st.warning(_bi(f"لا يوجد تقرير لتاريخ {rdate}. يتم عرض أحدث تقرير محفوظ لهذا الطفل ({latest_date}):", f"No report for {rdate}. Showing latest saved report for this child ({latest_date}):"))
+            rep_text = child_reports[latest_date]
+            rdate = latest_date
+
+        media_info = child_media.get(rdate, {})
+        if not rep_text:
+            st.info(_bi(
+                f"لا يوجد تقرير محفوظ للطفل {sel_cid} بتاريخ {rdate}.",
+                f"No daily report saved for {sel_cid} on {rdate}."
+            ))
+        else:
+            st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid].get('name', sel_cid)} ({rdate})", f"📋 Daily Report — {children[sel_cid].get('name', sel_cid)} ({rdate})"))
+            st.markdown(str(rep_text).replace("\n", "  \n"))
+
 def _media_urls(items):
     out = []
     seen = set()
@@ -1028,66 +1062,6 @@ def _safe_show_video(path_or_url):
     else:
         st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
 
-
-        reports_map = fresh_db.get("reports", {}) or {}
-        media_map = fresh_db.get("media", {}) or {}
-
-        def _lookup_child_bucket(bucket, cid):
-            if not isinstance(bucket, dict):
-                return {}
-            if cid in bucket and isinstance(bucket[cid], dict):
-                return bucket[cid]
-            target = str(cid).strip().lower()
-            for k, v in bucket.items():
-                if str(k).strip().lower() == target and isinstance(v, dict):
-                    return v
-            return {}
-
-        child_reports = _lookup_child_bucket(reports_map, sel_cid)
-        child_media = _lookup_child_bucket(media_map, sel_cid)
-
-        rep_text = child_reports.get(rdate)
-        if not rep_text and child_reports:
-            latest_date = sorted(child_reports.keys())[-1]
-            st.warning(_bi(f"لا يوجد تقرير لتاريخ {rdate}. يتم عرض أحدث تقرير محفوظ لهذا الطفل ({latest_date}):", f"No report for {rdate}. Showing latest saved report for this child ({latest_date}):"))
-            rep_text = child_reports[latest_date]
-            rdate = latest_date
-
-        media_info = child_media.get(rdate, {})
-        if not media_info and child_media:
-            media_info = child_media.get(rdate) or {}
-        if not rep_text:
-            st.info(_bi(
-                f"لا يوجد تقرير محفوظ للطفل {sel_cid} بتاريخ {rdate}.",
-                f"No daily report saved for {sel_cid} on {rdate}."
-            ))
-        else:
-            # MEDIA_INLINE_DONE
-            st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid].get('name', sel_cid)} ({rdate})", f"📋 Daily Report — {children[sel_cid].get('name', sel_cid)} ({rdate})"))
-            st.markdown(str(rep_text).replace("\n", "  \n"))
-            _m_info = child_media.get(rdate, {}) if isinstance(child_media, dict) else {}
-            if isinstance(_m_info, dict):
-                _imgs = _media_urls(
-                    list(_m_info.get("bump_photos", []) or [])
-                    + list(_m_info.get("booklet_photos", []) or [])
-                    + list(_m_info.get("extra_photos", []) or [])
-                )
-                _vids = _media_urls(
-                    list(_m_info.get("activity_videos", []) or [])
-                    + list(_m_info.get("booklet_videos", []) or [])
-                )
-                for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
-                    if _k == "circle_time":
-                        continue
-                    _imgs += _media_urls(_m_info.get(f"{_k}_photos", []) or [])
-                    _vids += _media_urls(_m_info.get(f"{_k}_videos", []) or [])
-                for _ip in dict.fromkeys(_imgs):
-                    _safe_show_image(_ip, _media_name(_ip))
-                for _vp in dict.fromkeys(_vids):
-                    _safe_show_video(_vp)
-                    if _is_url(_vp):
-                        st.markdown(f"[{_bi('فتح الفيديو', 'Open video')}: {_media_name(_vp)}]({_vp})")
-
     if str(_role).strip().lower() in ("owner", "admin"):
         _pg_on = bool(db_store._get_pg_url()) if hasattr(db_store, "_get_pg_url") else False
         _db_err = st.session_state.get("db_last_error", "")
@@ -1133,17 +1107,10 @@ def _safe_show_video(path_or_url):
         st.markdown(_bi("**النص الكامل للتقرير:**", "**Full Report Text:**"))
         st.code(str(rep_text), language=None)
 
-        if str(_role).strip().lower() in ("owner", "admin") and isinstance(media_info, dict):
-            _non_empty = {k: len(v) if isinstance(v, (list, dict)) else 1 for k, v in media_info.items() if v}
-            st.caption(f"DBG_MEDIA rdate={rdate} non_empty={_non_empty}")
         for p_img in _media_urls(media_info.get("bump_photos", [])):
             _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
         for p_img in _media_urls(list(media_info.get("booklet_photos", [])) + list(media_info.get("extra_photos", []))):
             _safe_show_image(p_img, _media_name(p_img))
-        if str(_role).strip().lower() in ("owner", "admin") and isinstance(media_info, dict):
-            _vids_dbg = _media_urls(list(media_info.get("activity_videos", [])) + list(media_info.get("booklet_videos", [])))
-            _imgs_dbg = _media_urls(list(media_info.get("bump_photos", [])) + list(media_info.get("booklet_photos", [])) + list(media_info.get("extra_photos", [])))
-            st.caption(f"MEDIA_DBG rdate={rdate} imgs={len(_imgs_dbg)} vids={len(_vids_dbg)} keys={[k for k,v in media_info.items() if v]}")
         for p_vid in _media_urls(list(media_info.get("activity_videos", [])) + list(media_info.get("booklet_videos", []))):
             _safe_show_video(p_vid)
         for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
@@ -1190,7 +1157,7 @@ def _safe_show_video(path_or_url):
                 _cap = f"[{_lbl}] {_item.get('name') or Path(str(_item.get('url', ''))).name}"
                 if _item.get("url"):
                     st.caption(_cap)
-                    _safe_show_video(_item["url"])
+                    st.video(_item["url"])
     else:
         st.info(_bi("لا يوجد تقرير مسجل لهذا الطفل في التاريخ المحدد بعد.", "No report recorded for this child on the selected date yet."))
 
