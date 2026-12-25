@@ -1078,10 +1078,6 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
                 _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
             for p_img in _media_urls(list(media_info.get("booklet_photos", [])) + list(media_info.get("extra_photos", []))):
                 _safe_show_image(p_img, _media_name(p_img))
-            if str(_role).strip().lower() in ("owner", "admin"):
-                _non_empty = {k: len(v) if isinstance(v, (list, dict)) else 1 for k, v in media_info.items() if v}
-                _avail = list(child_media.keys()) if isinstance(child_media, dict) else []
-                st.caption(f"MEDIA_CHK rdate={rdate} non_empty={_non_empty} avail_dates={_avail[-5:]}")
             for p_vid in _media_urls(list(media_info.get("activity_videos", [])) + list(media_info.get("booklet_videos", []))):
                 _safe_show_video(p_vid)
             for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
