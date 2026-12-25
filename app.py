@@ -1073,7 +1073,7 @@ def _safe_show_video(path_or_url):
         st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
 
 if str(_role).strip().lower() in ("owner", "admin"):
-    _pg_on = bool(db_store._get_pg_url()) if hasattr(db_store, "_get_pg_url") else False
+    _pg_on = bool(_get_pg_url()) if callable(globals().get("_get_pg_url")) else False
     _db_err = st.session_state.get("db_last_error", "")
     _db_state = "err" if _db_err else "ok_or_local"
 if rep_text:
