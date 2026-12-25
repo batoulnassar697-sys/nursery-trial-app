@@ -935,6 +935,55 @@ elif Page == "👩‍🏫 Teachers Page":
             st.rerun()
 
 
+def _media_urls(items):
+    out = []
+    seen = set()
+    for item in items or []:
+        if isinstance(item, dict):
+            val = item.get("url") or item.get("path") or ""
+        else:
+            val = item
+        s = str(val).strip() if val is not None else ""
+        if s and s not in seen:
+            seen.add(s)
+            out.append(s)
+    return out
+
+def _media_name(val, fallback="media"):
+    s = str(val or "").strip()
+    if not s:
+        return fallback
+    clean = s.split("?", 1)[0].rstrip("/")
+    return Path(clean).name or fallback
+
+def _is_url(val):
+    return isinstance(val, str) and val.strip().lower().startswith(("http://", "https://"))
+
+def _safe_show_image(path_or_url, caption):
+    if not path_or_url:
+        return
+    if _is_url(path_or_url) or os.path.exists(path_or_url):
+        try:
+            st.image(path_or_url, caption=caption)
+        except Exception:
+            st.warning(_bi("تعذر عرض الصورة حالياً.", "Unable to display image right now."))
+    else:
+        st.info(_bi(f"الصورة غير متوفرة حالياً ({Path(str(path_or_url)).name}).", f"Image not available right now ({Path(str(path_or_url)).name})."))
+
+def _safe_show_video(path_or_url):
+    if not path_or_url:
+        return
+    if _is_url(path_or_url) or os.path.exists(path_or_url):
+        try:
+            st.video(path_or_url)
+        except Exception as e:
+            st.warning(_bi("تعذر تشغيل الفيديو حالياً.", "Unable to play video right now."))
+            if _is_url(path_or_url):
+                st.markdown(f"[{_bi('فتح الفيديو مباشرة', 'Open video directly')}]({path_or_url})")
+            st.caption(str(e)[:120])
+    else:
+        st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
+
 if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in ("parent", "owner", "admin"):
     fresh_db = Load_db()
     fresh_db.setdefault("children", {})
@@ -1069,53 +1118,4 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
                 for _cv in _ct_videos:
                     _url = normalize_media_item(_cv).get("url") or _cv
                     _safe_show_video(_url)
-
-def _media_urls(items):
-    out = []
-    seen = set()
-    for item in items or []:
-        if isinstance(item, dict):
-            val = item.get("url") or item.get("path") or ""
-        else:
-            val = item
-        s = str(val).strip() if val is not None else ""
-        if s and s not in seen:
-            seen.add(s)
-            out.append(s)
-    return out
-
-def _media_name(val, fallback="media"):
-    s = str(val or "").strip()
-    if not s:
-        return fallback
-    clean = s.split("?", 1)[0].rstrip("/")
-    return Path(clean).name or fallback
-
-def _is_url(val):
-    return isinstance(val, str) and val.strip().lower().startswith(("http://", "https://"))
-
-def _safe_show_image(path_or_url, caption):
-    if not path_or_url:
-        return
-    if _is_url(path_or_url) or os.path.exists(path_or_url):
-        try:
-            st.image(path_or_url, caption=caption)
-        except Exception:
-            st.warning(_bi("تعذر عرض الصورة حالياً.", "Unable to display image right now."))
-    else:
-        st.info(_bi(f"الصورة غير متوفرة حالياً ({Path(str(path_or_url)).name}).", f"Image not available right now ({Path(str(path_or_url)).name})."))
-
-def _safe_show_video(path_or_url):
-    if not path_or_url:
-        return
-    if _is_url(path_or_url) or os.path.exists(path_or_url):
-        try:
-            st.video(path_or_url)
-        except Exception as e:
-            st.warning(_bi("تعذر تشغيل الفيديو حالياً.", "Unable to play video right now."))
-            if _is_url(path_or_url):
-                st.markdown(f"[{_bi('فتح الفيديو مباشرة', 'Open video directly')}]({path_or_url})")
-            st.caption(str(e)[:120])
-    else:
-        st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
 
