@@ -934,7 +934,8 @@ elif Page == "👩‍🏫 Teachers Page":
             st.success(_bi("تم حفظ التقرير اليومي والملاحظات والوسائط بنجاح!", "Daily report, notes & media saved successfully!"))
             st.rerun()
 
-elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in ("parent", "owner", "admin"):
+
+if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in ("parent", "owner", "admin"):
     fresh_db = Load_db()
     fresh_db.setdefault("children", {})
     fresh_db.setdefault("reports", {})
