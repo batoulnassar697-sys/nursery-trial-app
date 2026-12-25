@@ -999,6 +999,7 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
         child_reports = _lookup_child_bucket(reports_map, sel_cid)
         child_media = _lookup_child_bucket(media_map, sel_cid)
 
+        selected_rdate = rdate
         rep_text = child_reports.get(rdate)
         if not rep_text and child_reports:
             latest_date = sorted(child_reports.keys())[-1]
@@ -1006,7 +1007,13 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
             rep_text = child_reports[latest_date]
             rdate = latest_date
 
-        media_info = child_media.get(rdate, {})
+        media_info = child_media.get(selected_rdate) or child_media.get(rdate) or {}
+        if not media_info and isinstance(child_media, dict) and child_media:
+            _fallback_date = sorted(child_media.keys())[-1]
+            _cand = child_media.get(_fallback_date) or {}
+            if any(v for v in _cand.values() if v):
+                media_info = _cand
+                st.caption(_bi(f"عرض وسائط آخر تاريخ متاح ({_fallback_date})", f"Showing media from latest available date ({_fallback_date})"))
         if not rep_text:
             st.info(_bi(
                 f"لا يوجد تقرير محفوظ للطفل {sel_cid} بتاريخ {rdate}.",
