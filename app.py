@@ -1015,8 +1015,31 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
                 f"No daily report saved for {sel_cid} on {rdate}."
             ))
         else:
+            # MEDIA_INLINE_DONE
             st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid].get('name', sel_cid)} ({rdate})", f"📋 Daily Report — {children[sel_cid].get('name', sel_cid)} ({rdate})"))
             st.markdown(str(rep_text).replace("\n", "  \n"))
+            _m_info = child_media.get(rdate, {}) if isinstance(child_media, dict) else {}
+            if isinstance(_m_info, dict):
+                _imgs = _media_urls(
+                    list(_m_info.get("bump_photos", []) or [])
+                    + list(_m_info.get("booklet_photos", []) or [])
+                    + list(_m_info.get("extra_photos", []) or [])
+                )
+                _vids = _media_urls(
+                    list(_m_info.get("activity_videos", []) or [])
+                    + list(_m_info.get("booklet_videos", []) or [])
+                )
+                for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
+                    if _k == "circle_time":
+                        continue
+                    _imgs += _media_urls(_m_info.get(f"{_k}_photos", []) or [])
+                    _vids += _media_urls(_m_info.get(f"{_k}_videos", []) or [])
+                for _ip in dict.fromkeys(_imgs):
+                    _safe_show_image(_ip, _media_name(_ip))
+                for _vp in dict.fromkeys(_vids):
+                    _safe_show_video(_vp)
+                    if _is_url(_vp):
+                        st.markdown(f"[{_bi('فتح الفيديو', 'Open video')}: {_media_name(_vp)}]({_vp})")
 
 def _media_urls(items):
     out = []
