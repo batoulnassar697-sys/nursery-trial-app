@@ -1007,6 +1007,8 @@ elif Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in
             rdate = latest_date
 
         media_info = child_media.get(rdate, {})
+        if not media_info and child_media:
+            media_info = child_media.get(rdate) or {}
         if not rep_text:
             st.info(_bi(
                 f"لا يوجد تقرير محفوظ للطفل {sel_cid} بتاريخ {rdate}.",
@@ -1114,6 +1116,10 @@ def _safe_show_video(path_or_url):
             _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
         for p_img in _media_urls(list(media_info.get("booklet_photos", [])) + list(media_info.get("extra_photos", []))):
             _safe_show_image(p_img, _media_name(p_img))
+        if str(_role).strip().lower() in ("owner", "admin") and isinstance(media_info, dict):
+            _vids_dbg = _media_urls(list(media_info.get("activity_videos", [])) + list(media_info.get("booklet_videos", [])))
+            _imgs_dbg = _media_urls(list(media_info.get("bump_photos", [])) + list(media_info.get("booklet_photos", [])) + list(media_info.get("extra_photos", [])))
+            st.caption(f"MEDIA_DBG rdate={rdate} imgs={len(_imgs_dbg)} vids={len(_vids_dbg)} keys={[k for k,v in media_info.items() if v]}")
         for p_vid in _media_urls(list(media_info.get("activity_videos", [])) + list(media_info.get("booklet_videos", []))):
             _safe_show_video(p_vid)
         for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
@@ -1160,7 +1166,7 @@ def _safe_show_video(path_or_url):
                 _cap = f"[{_lbl}] {_item.get('name') or Path(str(_item.get('url', ''))).name}"
                 if _item.get("url"):
                     st.caption(_cap)
-                    st.video(_item["url"])
+                    _safe_show_video(_item["url"])
     else:
         st.info(_bi("لا يوجد تقرير مسجل لهذا الطفل في التاريخ المحدد بعد.", "No report recorded for this child on the selected date yet."))
 
