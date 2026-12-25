@@ -1057,8 +1057,11 @@ def _safe_show_video(path_or_url):
     if _is_url(path_or_url) or os.path.exists(path_or_url):
         try:
             st.video(path_or_url)
-        except Exception:
+        except Exception as e:
             st.warning(_bi("تعذر تشغيل الفيديو حالياً.", "Unable to play video right now."))
+            if _is_url(path_or_url):
+                st.markdown(f"[{_bi('فتح الفيديو مباشرة', 'Open video directly')}]({path_or_url})")
+            st.caption(str(e)[:120])
     else:
         st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
 
@@ -1111,6 +1114,9 @@ def _safe_show_video(path_or_url):
             _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
         for p_img in _media_urls(list(media_info.get("booklet_photos", [])) + list(media_info.get("extra_photos", []))):
             _safe_show_image(p_img, _media_name(p_img))
+        if str(_role).strip().lower() in ("owner", "admin") and isinstance(media_info, dict):
+            _non_empty = {k: len(v) if isinstance(v, (list, dict)) else 1 for k, v in media_info.items() if v}
+            st.caption(f"MEDIA_CHK rdate={rdate} non_empty={_non_empty}")
         for p_vid in _media_urls(list(media_info.get("activity_videos", [])) + list(media_info.get("booklet_videos", []))):
             _safe_show_video(p_vid)
         for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
