@@ -608,74 +608,103 @@ st.markdown("""
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=Fredoka:wght@500;600;700&display=swap');
 
 :root {
-  --mm-blue-primary: #2B8AC6;
-  --mm-blue-dark: #1D4F7C;
-  --mm-blue-sky: #E1F1FC;
-  --mm-blue-light: #F0F7FD;
+  --mm-blue: #2B8AC6;
+  --mm-navy: #1D4F7C;
   --mm-pink: #EA5B9B;
   --mm-green: #7CB342;
   --mm-orange: #F58220;
-  --mm-cream: #FFF9F2;
+  --mm-mint: #E8F7EE;
+  --mm-sky: #EAF5FC;
 }
 
 .stApp {
   background:
-    radial-gradient(circle at 10% 12%, rgba(43, 138, 198, 0.12) 0%, transparent 40%),
-    radial-gradient(circle at 85% 15%, rgba(234, 91, 155, 0.08) 0%, transparent 35%),
-    linear-gradient(180deg, #EBF5FC 0%, #F5FAFE 35%, #FFFDF9 100%) !important;
+    radial-gradient(circle at 8% 8%, rgba(245, 130, 32, 0.12), transparent 30%),
+    radial-gradient(circle at 92% 12%, rgba(43, 138, 198, 0.14), transparent 34%),
+    linear-gradient(180deg, #F3F9FD 0%, #FFFDF8 55%, #F4FBF6 100%) !important;
   font-family: 'Fredoka', 'Cairo', sans-serif !important;
+  padding-bottom: 84px !important;
 }
 
 [data-testid="stSidebar"] {
-  background: linear-gradient(180deg, #DCEEFA 0%, #F2F8FD 50%, #FFF5F8 100%) !important;
-  border-right: 3px solid rgba(43, 138, 198, 0.25) !important;
-  box-shadow: 4px 0 18px rgba(29, 79, 124, 0.08) !important;
+  background: linear-gradient(180deg, #E2F2FC 0%, #FFF6EC 55%, #FCEEF5 100%) !important;
+  border-right: 2px solid rgba(43, 138, 198, 0.22) !important;
 }
 
-h1, h2, h3, h4, h5, h6 {
-  color: var(--mm-blue-dark) !important;
-  font-family: 'Fredoka', 'Cairo', sans-serif !important;
+h1, h2, h3 {
+  color: var(--mm-navy) !important;
   font-weight: 700 !important;
 }
 
 div[data-testid="stVerticalBlockBorderWrapper"],
-.stAlert,
 [data-testid="stExpander"] {
-  background: #FFFFFF !important;
-  border-radius: 22px !important;
-  border: 2px solid rgba(43, 138, 198, 0.2) !important;
-  box-shadow: 0 10px 24px rgba(29, 79, 124, 0.06) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-radius: 24px !important;
+  border: 2px solid rgba(43, 138, 198, 0.18) !important;
+  box-shadow: 0 10px 24px rgba(29, 79, 124, 0.07) !important;
 }
 
 .stButton > button,
 .stDownloadButton > button {
-  background: linear-gradient(135deg, #2B8AC6 0%, #1D4F7C 100%) !important;
+  background: linear-gradient(135deg, var(--mm-blue) 0%, #38A3E0 100%) !important;
   color: #FFFFFF !important;
   border: none !important;
   border-radius: 999px !important;
   font-weight: 700 !important;
-  font-family: 'Fredoka', 'Cairo', sans-serif !important;
-  padding: 0.6rem 1.6rem !important;
-  box-shadow: 0 6px 14px rgba(43, 138, 198, 0.3) !important;
+  padding: 0.58rem 1.45rem !important;
+  box-shadow: 0 6px 14px rgba(43, 138, 198, 0.28) !important;
 }
 
 .stButton > button:hover,
 .stDownloadButton > button:hover {
-  background: linear-gradient(135deg, #329FE4 0%, #25659C 100%) !important;
+  background: linear-gradient(135deg, var(--mm-orange) 0%, var(--mm-pink) 100%) !important;
+  transform: translateY(-1px);
 }
 
 [data-testid="stImage"] img {
   border-radius: 20px !important;
   border: 3px solid #FFFFFF !important;
-  box-shadow: 0 8px 22px rgba(43, 138, 198, 0.12) !important;
+  box-shadow: 0 8px 20px rgba(29, 79, 124, 0.12) !important;
 }
 
 [data-testid="stVideo"] video {
   border-radius: 20px !important;
-  border: 3px solid #E1F1FC !important;
-  box-shadow: 0 8px 22px rgba(43, 138, 198, 0.12) !important;
+  border: 3px solid rgba(124, 179, 66, 0.5) !important;
+}
+
+.mm-mobile-nav {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  z-index: 999;
+  display: flex;
+  justify-content: space-around;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid rgba(43, 138, 198, 0.25);
+  border-radius: 24px;
+  padding: 8px 10px;
+  box-shadow: 0 10px 26px rgba(29, 79, 124, 0.16);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mm-navy);
+}
+.mm-mobile-nav span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mm-sky);
+}
+@media (min-width: 900px) {
+  .mm-mobile-nav { display: none; }
 }
 </style>
+<div class="mm-mobile-nav">
+  <span>🏠 Home</span>
+  <span>🎮 Games</span>
+  <span>🖼️ Photos</span>
+  <span>💬 Chat</span>
+  <span>⭐ Diary</span>
+</div>
 <!-- MISS_MAMY_KIDS_THEME_END -->
 """, unsafe_allow_html=True)
 
