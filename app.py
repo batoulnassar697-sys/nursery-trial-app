@@ -235,7 +235,7 @@ st.markdown(
             border: 1px solid #d5e0ec;
             font-weight: 600;
         }
-        .mm-outer-hero {
+        .mm-outer-hero { display: none !important;
             background: linear-gradient(125deg, #173f63 0%, #1d4f7c 55%, #c9568b 145%);
             color: #ffffff;
             border-radius: 22px;
@@ -272,30 +272,7 @@ def _mm_is_ar_ui() -> bool:
     return True
 
 def _mm_render_outer_hero():
-    is_ar = _mm_is_ar_ui()
-    if is_ar:
-        dir_attr = "rtl"
-        align_css = "right"
-        badge = "أكاديمية ميس مامي البريطانية"
-        title = "بوابة أولياء الأمور والإدارة اليومية"
-        subtitle = "متابعة التقارير اليومية، النجوم، الصور، والأنشطة التفاعلية في مكان واحد."
-    else:
-        dir_attr = "ltr"
-        align_css = "left"
-        badge = "Miss Mamy British Academy"
-        title = "Parent Portal & Daily Nursery Hub"
-        subtitle = "Daily reports, star bank, classroom media, and interactive play in one place."
-
-    st.markdown(
-        f"""
-        <div class="mm-outer-hero" dir="{dir_attr}" style="text-align: {align_css};">
-            <div style="font-size: 0.85rem; opacity: 0.94; font-weight: 700; margin-bottom: 0.35rem;">🏫 {badge}</div>
-            <h1 style="font-size: 1.55rem; font-weight: 800; line-height: 1.25;">{title}</h1>
-            <p style="font-size: 0.96rem; opacity: 0.95; margin-top: 0.4rem;">{subtitle}</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    return None
 # === MISS_MAMY_HERO_BANNER_END ===
 
 
