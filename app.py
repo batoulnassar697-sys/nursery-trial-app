@@ -814,6 +814,26 @@ def Render_play_zone_activities(cid, child_name="Child"):
 # === MISS_MAMY_PLAY_ZONE_END ===
 
 # === MISS_MAMY_DIARY_EXPORT_START ===
+def _mm_current_child_pair():
+    db = st.session_state.get("db", {})
+    children = db.get("children", {}) if isinstance(db, dict) else {}
+    cid = (
+        st.session_state.get("mm_selected_child_id")
+        or st.session_state.get("active_child_id")
+        or st.session_state.get("selected_child")
+    )
+    if not cid and isinstance(children, dict) and children:
+        cid = next(iter(children.keys()))
+    cid = str(cid or "child_1")
+    info = children.get(cid, {}) if isinstance(children, dict) else {}
+    cname = (
+        info.get("name")
+        or st.session_state.get("mm_selected_child_name")
+        or "Child"
+    )
+    return cid, str(cname)
+
+
 def Render_daily_diary_export(cid, child_name="Child"):
     cid, child_name = _mm_resolve_child(cid, child_name)
     db = st.session_state.get("db", {})
@@ -1457,7 +1477,7 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
         # === MISS_MAMY_PARENTS_HUB_HOOK ===
         # === MISS_MAMY_EXPORT_HOOK ===
         if "Render_daily_diary_export" in globals():
-            Render_daily_diary_export(_mm_cid, _mm_cname)
+            Render_daily_diary_export(*_mm_current_child_pair())
         if "Render_kid_avatar_and_hero" in globals():
             Render_kid_avatar_and_hero(_mm_cid, _mm_cname)
         if "Render_active_nav_mini_game" in globals():
