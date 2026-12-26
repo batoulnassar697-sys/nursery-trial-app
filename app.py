@@ -775,6 +775,68 @@ def Render_active_nav_mini_game(cid, child_name="Child"):
             st.caption("Scroll down to view today's uploaded photos & videos from Supabase.")
 # === MISS_MAMY_INTERACTIVE_HUB_END ===
 
+# === MISS_MAMY_PLAY_ZONE_START ===
+def Render_play_zone_activities(cid, child_name="Child"):
+    cid, child_name = _mm_resolve_child(cid, child_name)
+    state_key = f"mm_active_game_{cid}"
+    active = st.session_state.get(state_key)
+    if not active:
+        return
+
+    db = st.session_state.setdefault("db", {})
+    reports = db.setdefault("reports", {})
+    rep = reports.setdefault(cid, {})
+
+    with st.container(border=True):
+        top_l, top_r = st.columns([4, 1])
+        top_l.markdown(f"### 🎯 Play Activity — {child_name}")
+        if top_r.button("✖ Close", key=f"mm_close_game_{cid}", use_container_width=True):
+            st.session_state[state_key] = None
+            st.rerun()
+
+        if active == "counting":
+            st.write("🍎🍎 + 🍎🍎🍎 = ?")
+            choice = st.radio("Pick the right answer:", ["4", "5", "6"], horizontal=True, key=f"mm_cnt_ans_{cid}")
+            if st.button("Check & Earn +1 ⭐", key=f"mm_cnt_chk_{cid}"):
+                if choice == "5":
+                    rep["stars"] = int(rep.get("stars", 24) or 24) + 1
+                    if "Save_db" in globals() and callable(globals()["Save_db"]):
+                        try:
+                            Save_db(db)
+                        except Exception:
+                            pass
+                    st.success("Awesome! +1 Star added to Star Bank.")
+                    st.rerun()
+                else:
+                    st.warning("Try again! Count all the apples.")
+
+        elif active == "coloring":
+            color = st.color_picker("Pick a crayon color for today's butterfly 🦋", "#EA5B9B", key=f"mm_clr_{cid}")
+            st.markdown(
+                f"<div style='height:72px;border-radius:18px;background:{color};"
+                f"display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;'>"
+                f"🦋 {child_name}'s Magic Color Preview</div>",
+                unsafe_allow_html=True,
+            )
+
+        elif active == "match":
+            st.write("Match the animal with its sound:")
+            pair = st.selectbox("Select pair", ["🐶 Dog — Woof", "🐱 Cat — Meow", "🐮 Cow — Moo"], key=f"mm_match_{cid}")
+            st.info(f"Selected: {pair}")
+
+        elif active == "stories":
+            story = st.selectbox(
+                "Choose a bedtime story",
+                [
+                    "🌙 The Little Cloud Who Loved Blue",
+                    "🐻 Barnaby Bear's Counting Picnic",
+                    "⭐ The Star That Visited Miss Mamy",
+                ],
+                key=f"mm_story_{cid}",
+            )
+            st.write(f"🎧 Now reading: **{story}** for {child_name}.")
+# === MISS_MAMY_PLAY_ZONE_END ===
+
 def Get_child_bundle(cid):
     if cid not in st.session_state.child_reports:
         al, bl, cl, ml, mhl = Activitylog(), Bookletlog(), Circletimelog(), Meallog(), Monthlyhighlightslog()
