@@ -883,6 +883,8 @@ if not _u:
 session_info = render_access_sidebar_and_admin(_cfg, _u)
 active_class = session_info["class_name"]
 _role = session_info.get("role", "teacher")
+st.session_state["session_info"] = session_info
+st.session_state["auth_role"] = str(_role).strip().lower()
 
 st.markdown("<link rel=\"manifest\" href=\"manifest.json\"><link rel=\"apple-touch-icon\" href=\"icon.png\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-title\" content=\"الحضانة\"><meta name=\"theme-color\" content=\"#ff4b4b\">", unsafe_allow_html=True)
 if "sw_registered" not in st.session_state:
@@ -1104,7 +1106,7 @@ def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=
 
     with st.container(border=True):
         if show_card and "Render_daily_diary_card" in globals():
-            Render_daily_diary_card(cid, child_name, rdate=rdate, rep_text=rep_text, read_only=(str(globals().get('_role', 'parent')).strip().lower() == 'parent'))
+            Render_daily_diary_card(cid, child_name, rdate=rdate, rep_text=rep_text, read_only=(str(st.session_state.get('auth_role') or globals().get('_role') or 'parent').strip().lower() == 'parent'))
 
         st.markdown(
             f"""
