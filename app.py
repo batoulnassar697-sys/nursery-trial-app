@@ -718,6 +718,63 @@ def Render_teacher_star_controls(cid, child_name="Child"):
             st.rerun()
 # === MISS_MAMY_STARS_HELPER_END ===
 
+# === MISS_MAMY_INTERACTIVE_HUB_START ===
+def Render_kid_avatar_and_hero(cid, child_name="Child"):
+    cid, child_name = _mm_resolve_child(cid, child_name)
+    db = st.session_state.setdefault("db", {})
+    children = db.setdefault("children", {})
+    info = children.setdefault(cid, {})
+
+    avatars = {
+        "🐻 Bear": "🐻",
+        "🐰 Bunny": "🐰",
+        "🦊 Fox": "🦊",
+        "🦁 Lion": "🦁",
+        "🐼 Panda": "🐼",
+    }
+    current_avatar = info.get("avatar", "🐻 Bear")
+
+    with st.container(border=True):
+        c1, c2 = st.columns([2.5, 1.5])
+        with c1:
+            st.markdown(f"### 🌟 Welcome, {child_name}!")
+            st.caption("Miss Mamy British Academy • Super Kid Badge Active")
+        with c2:
+            chosen = st.selectbox(
+                "Kid Avatar",
+                list(avatars.keys()),
+                index=list(avatars.keys()).index(current_avatar) if current_avatar in avatars else 0,
+                key=f"mm_avatar_{cid}",
+            )
+            if chosen != current_avatar:
+                info["avatar"] = chosen
+                if "Save_db" in globals() and callable(globals()["Save_db"]):
+                    try:
+                        Save_db(db)
+                    except Exception:
+                        pass
+                st.rerun()
+
+def Render_active_nav_mini_game(cid, child_name="Child"):
+    cid, child_name = _mm_resolve_child(cid, child_name)
+    nav = str(st.session_state.get("mm_active_nav", "")).strip().lower()
+    if nav not in ("games", "diary", "photos"):
+        return
+
+    with st.container(border=True):
+        if nav == "games":
+            st.markdown(f"### 🎯 Mini Play Corner — {child_name}")
+            ans = st.radio("🍎🍎 + 🍎🍎🍎 = ?", ["4", "5", "6"], horizontal=True, key=f"mm_quiz_{cid}")
+            if ans == "5":
+                st.success("Great job! 2 + 3 = 5 ⭐")
+        elif nav == "diary":
+            st.markdown(f"### 📌 Quick Diary Focus — {child_name}")
+            st.caption("Opened from mobile bottom bar (`?mm_nav=diary`).")
+        elif nav == "photos":
+            st.markdown(f"### 🖼️ Gallery Shortcut — {child_name}")
+            st.caption("Scroll down to view today's uploaded photos & videos from Supabase.")
+# === MISS_MAMY_INTERACTIVE_HUB_END ===
+
 def Get_child_bundle(cid):
     if cid not in st.session_state.child_reports:
         al, bl, cl, ml, mhl = Activitylog(), Bookletlog(), Circletimelog(), Meallog(), Monthlyhighlightslog()
@@ -1312,6 +1369,12 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
         else:
             st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid].get('name', sel_cid)} ({rdate})", f"📋 Daily Report — {children[sel_cid].get('name', sel_cid)} ({rdate})"))
             # === MISS_MAMY_PARENTS_HOOK ===
+        # === MISS_MAMY_PARENTS_HUB_HOOK ===
+        if "Render_kid_avatar_and_hero" in globals():
+            Render_kid_avatar_and_hero(_mm_cid, _mm_cname)
+        if "Render_active_nav_mini_game" in globals():
+            Render_active_nav_mini_game(_mm_cid, _mm_cname)
+
             _mm_cid = sel_cid
             _mm_cname = children[sel_cid].get("name", sel_cid)
             if "Render_journey_and_play_strip" in globals():
