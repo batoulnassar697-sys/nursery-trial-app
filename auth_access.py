@@ -275,8 +275,15 @@ def require_login(config: dict) -> str | None:
         if is_ar
         else "A safe British early-years environment focused on daily care and interactive learning. Submit your child's details below."
     )
+    admission_badge = "📝 نموذج تقديم طفل جديد" if is_ar else "📝 New Child Admission Form"
     st.markdown(
-        f'<div class="mm-section-card admissions"><h3>{about_title}</h3><p>{about_desc}</p></div>',
+        f"""
+        <div class="mm-section-card admissions">
+            <div style="display:inline-block;font-size:0.78rem;font-weight:800;color:#c9568b;background:rgba(201,86,139,0.12);padding:0.2rem 0.65rem;border-radius:999px;margin-bottom:0.45rem;">{admission_badge}</div>
+            <h3>{about_title}</h3>
+            <p>{about_desc}</p>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
     with st.form("child_apply_form"):
