@@ -591,6 +591,26 @@ def Init_state():
         st.session_state.child_reports = {}
 
 # === MISS_MAMY_DAILY_DIARY_CARD_START ===
+# === MISS_MAMY_UNIFIED_DAILY_REPORT_START ===
+def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=None, show_card=True):
+    title_ar = f"📋 التقرير اليومي — {child_name} ({rdate})"
+    title_en = f"📋 Daily Report — {child_name} ({rdate})"
+    st.subheader(_bi(title_ar, title_en) if "_bi" in globals() else title_en)
+
+    with st.container(border=True):
+        if show_card and "Render_daily_diary_card" in globals():
+            Render_daily_diary_card(cid, child_name)
+        if rep_text:
+            st.markdown(str(rep_text).replace("\n", "  \n"))
+        if isinstance(media_info, dict):
+            for p_img in _media_urls(media_info.get("bump_photos", [])):
+                _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
+            extra_imgs = list(media_info.get("booklet_photos", [])) + list(media_info.get("extra_photos", []))
+            for p_img in _media_urls(extra_imgs):
+                _safe_show_image(p_img, _media_name(p_img))
+# === MISS_MAMY_UNIFIED_DAILY_REPORT_END ===
+
+
 def Render_daily_diary_card(cid, child_name="Child"):
     db = st.session_state.get("db", {})
     reports = db.get("reports", {})
@@ -1511,13 +1531,14 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
             if "Render_daily_diary_card" in globals():
                 Render_daily_diary_card(*_mm_current_child_pair())
 
-            st.markdown(str(rep_text).replace("\n", "  \n"))
-
-        if isinstance(media_info, dict):
-            for p_img in _media_urls(media_info.get("bump_photos", [])):
-                _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
-            for p_img in _media_urls(list(media_info.get("booklet_photos", [])) + list(media_info.get("extra_photos", []))):
-                _safe_show_image(p_img, _media_name(p_img))
+            _mm_render_parent_daily_report(
+                _mm_cid,
+                _mm_cname,
+                rdate,
+                rep_text,
+                media_info=media_info,
+                show_card=False,
+            )
             for p_vid in _media_urls(list(media_info.get("activity_videos", [])) + list(media_info.get("booklet_videos", []))):
                 _safe_show_video(p_vid)
             for _k, _ar, _en in SUBJECT_MEDIA_SPECS:
