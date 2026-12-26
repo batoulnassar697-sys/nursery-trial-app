@@ -837,6 +837,37 @@ def Render_play_zone_activities(cid, child_name="Child"):
             st.write(f"🎧 Now reading: **{story}** for {child_name}.")
 # === MISS_MAMY_PLAY_ZONE_END ===
 
+# === MISS_MAMY_DIARY_EXPORT_START ===
+def Render_daily_diary_export(cid, child_name="Child"):
+    cid, child_name = _mm_resolve_child(cid, child_name)
+    db = st.session_state.get("db", {})
+    rep = db.get("reports", {}).get(cid, {}) if isinstance(db, dict) else {}
+    avatar = db.get("children", {}).get(cid, {}).get("avatar", "🐻 Bear")
+
+    mood = rep.get("mood", "Happy 😊")
+    meals = rep.get("meals", "Breakfast, Lunch, Snack")
+    nap = rep.get("nap", "1:15 PM - 2:45 PM")
+    stars = int(rep.get("stars", 24) or 24)
+    note = rep.get("teacher_note", "Super Kid today!")
+
+    summary = (
+        f"Miss Mamy British Academy — Daily Diary\n"
+        f"Child: {child_name} ({avatar})\n"
+        f"Stars Bank: {stars}\n"
+        f"Mood: {mood}\n"
+        f"Meals: {meals}\n"
+        f"Nap Time: {nap}\n"
+        f"Teacher's Note: {note}\n"
+    )
+    st.download_button(
+        "⬇️ Export Daily Diary (.txt)",
+        data=summary.encode("utf-8"),
+        file_name=f"daily_diary_{cid}.txt",
+        mime="text/plain",
+        key=f"mm_dl_diary_{cid}",
+    )
+# === MISS_MAMY_DIARY_EXPORT_END ===
+
 def Get_child_bundle(cid):
     if cid not in st.session_state.child_reports:
         al, bl, cl, ml, mhl = Activitylog(), Bookletlog(), Circletimelog(), Meallog(), Monthlyhighlightslog()
@@ -1432,6 +1463,9 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
             st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid].get('name', sel_cid)} ({rdate})", f"📋 Daily Report — {children[sel_cid].get('name', sel_cid)} ({rdate})"))
             # === MISS_MAMY_PARENTS_HOOK ===
         # === MISS_MAMY_PARENTS_HUB_HOOK ===
+        # === MISS_MAMY_EXPORT_HOOK ===
+        if "Render_daily_diary_export" in globals():
+            Render_daily_diary_export(_mm_cid, _mm_cname)
         if "Render_kid_avatar_and_hero" in globals():
             Render_kid_avatar_and_hero(_mm_cid, _mm_cname)
         if "Render_active_nav_mini_game" in globals():
