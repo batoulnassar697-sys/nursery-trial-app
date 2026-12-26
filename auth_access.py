@@ -159,21 +159,85 @@ def require_login(config: dict) -> str | None:
     if st.session_state.get("auth_user") in config.get("users", {}):
         return st.session_state["auth_user"]
 
-    st.title("تقديم طفل جديد بالحضانة" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Nursery Child Application")
-    st.caption(_auth_bi("التقديم متاح للطلبات الجديدة. بوابة الإدارة والمعلمين وأولياء الأمور تتطلب تسجيل الدخول.", "Public registration is open for new child applications. Staff and parent portals require sign-in."))
+    is_ar = st.session_state.get("ui_lang", "العربية") == "العربية"
+    dir_attr = "rtl" if is_ar else "ltr"
+    align_css = "right" if is_ar else "left"
+    brand_name = "أكاديمية ميس مامي البريطانية" if is_ar else "Miss Mamy British Academy"
+    hero_title = "تقديم طفل جديد بالحضانة" if is_ar else "Nursery Child Application"
+    hero_sub = (
+        "التقديم متاح للطلبات الجديدة. بوابة الإدارة والمعلمين وأولياء الأمور تتطلب تسجيل الدخول."
+        if is_ar
+        else "Public registration is open for new child applications. Staff and parent portals require sign-in."
+    )
+
+    st.markdown(
+        f"""
+        <style>
+            .mm-auth-hero {{
+                background: linear-gradient(125deg, #173f63 0%, #1d4f7c 58%, #c9568b 150%);
+                color: #ffffff !important;
+                border-radius: 22px;
+                padding: 1.3rem 1.55rem;
+                margin: 0.35rem 0 1.1rem 0;
+                box-shadow: 0 14px 30px rgba(23, 63, 99, 0.18);
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                direction: {dir_attr};
+                text-align: {align_css};
+            }}
+            .mm-auth-hero h1, .mm-auth-hero p, .mm-auth-hero div {{
+                color: #ffffff !important;
+                margin: 0;
+            }}
+            [data-testid="stForm"] {{
+                background: rgba(255, 255, 255, 0.96) !important;
+                border: 1px solid #dce6f0 !important;
+                border-radius: 22px !important;
+                padding: 1.4rem 1.55rem !important;
+                box-shadow: 0 12px 30px rgba(23, 63, 99, 0.09) !important;
+                direction: {dir_attr};
+                text-align: {align_css};
+            }}
+            [data-testid="stForm"] label,
+            [data-testid="stForm"] .stMarkdown,
+            [data-testid="stForm"] p {{
+                text-align: {align_css} !important;
+            }}
+            [data-testid="stForm"] button[type="submit"] {{
+                background: linear-gradient(135deg, #1d4f7c 0%, #2b6cb0 62%, #c9568b 160%) !important;
+                color: #ffffff !important;
+                border: none !important;
+                border-radius: 12px !important;
+                font-weight: 700 !important;
+                padding: 0.58rem 1.25rem !important;
+                box-shadow: 0 8px 18px rgba(29, 79, 124, 0.18) !important;
+            }}
+            .mm-auth-section {{
+                direction: {dir_attr};
+                text-align: {align_css};
+                margin-top: 0.5rem;
+            }}
+        </style>
+        <div class="mm-auth-hero">
+            <div style="font-size: 0.85rem; font-weight: 700; opacity: 0.94; margin-bottom: 0.3rem;">🏫 {brand_name}</div>
+            <h1 style="font-size: 1.5rem; font-weight: 800; line-height: 1.25;">{hero_title}</h1>
+            <p style="font-size: 0.94rem; opacity: 0.95; margin-top: 0.38rem;">{hero_sub}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     with st.form("child_apply_form"):
-        child_name = st.text_input("الاسم الكامل للطفل" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Child Full Name")
-        age = st.text_input("عمر الطفل" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Child Age")
-        parent_name = st.text_input("اسم ولي الأمر" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Parent / Guardian Name")
-        phone = st.text_input("رقم الهاتف / واتساب" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Phone / WhatsApp")
-        address = st.text_input("عنوان السكن" if st.session_state.get("ui_lang", "العربية") == "العربية" else "Home Address")
-        notes = st.text_area("Notes / Allergies")
-        submitted_app = st.form_submit_button("Submit Child Application")
+        child_name = st.text_input("الاسم الكامل للطفل" if is_ar else "Child Full Name")
+        age = st.text_input("عمر الطفل" if is_ar else "Child Age")
+        parent_name = st.text_input("اسم ولي الأمر" if is_ar else "Parent / Guardian Name")
+        phone = st.text_input("رقم الهاتف / واتساب" if is_ar else "Phone / WhatsApp")
+        address = st.text_input("عنوان السكن" if is_ar else "Home Address")
+        notes = st.text_area("ملاحظات أو حساسية" if is_ar else "Notes / Allergies")
+        submitted_app = st.form_submit_button("إرسال طلب التقديم" if is_ar else "Submit Child Application")
 
     if submitted_app:
         if not child_name.strip() or not phone.strip():
-            st.error("يرجى إدخال اسم الطفل ورقم الهاتف." if st.session_state.get("ui_lang", "العربية") == "العربية" else "Please enter child name and phone number.")
+            st.error("يرجى إدخال اسم الطفل ورقم الهاتف." if is_ar else "Please enter child name and phone number.")
         else:
             save_application({
                 "type": "New Child",
@@ -190,11 +254,11 @@ def require_login(config: dict) -> str | None:
             st.success(_auth_bi("تم استلام الطلب بنجاح! ستتواصل معك الحضانة قريباً.", "Application received! The nursery will contact you soon."))
 
     st.divider()
-    st.subheader(_auth_bi("تسجيل دخول الإدارة / المعلمين / أولياء الأمور", "Staff / Parent Login"))
+    st.markdown(f'<div class="mm-auth-section"><h3>{_auth_bi("تسجيل دخول الإدارة / المعلمين / أولياء الأمور", "Staff / Parent Login")}</h3></div>', unsafe_allow_html=True)
     with st.form("login_form"):
         u = st.text_input(_auth_bi("اسم المستخدم", "Username"))
         p = st.text_input(_auth_bi("كلمة المرور", "Password"), type="password")
-        ok_btn = st.form_submit_button("Login")
+        ok_btn = st.form_submit_button("تسجيل الدخول" if is_ar else "Login")
     if ok_btn:
         ok, err = _verify_credentials(config, u, p)
         if ok:
