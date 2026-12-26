@@ -649,46 +649,52 @@ from auth_access import load_access_config, render_access_sidebar_and_admin, req
 st.markdown(
     """
     <style>
-        /* Hide Streamlit default chrome & oversized background overlays */
-        #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] {
-            visibility: hidden;
-            height: 0;
+        /* Hide Streamlit chrome & oversized background overlays */
+        #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"], header[data-testid="stHeader"] {
+            background: transparent !important;
         }
         [data-testid="stAppViewContainer"]::before,
         [data-testid="stAppViewContainer"] > .main::before,
-        .stApp::before {
+        .stApp::before,
+        .mm-bg-watermark,
+        .mm-hero-watermark,
+        .mm-outer-hero,
+        .mm-hero-banner {
             display: none !important;
             content: none !important;
+            opacity: 0 !important;
         }
 
-        /* Outer background & centered frame */
-        .stApp, [data-testid="stAppViewContainer"] {
+        /* Outer blue canvas */
+        html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stAppViewContainer"] > .main {
             background:
-                radial-gradient(circle at 12% 8%, rgba(29, 79, 124, 0.14) 0%, transparent 42%),
-                radial-gradient(circle at 88% 14%, rgba(37, 99, 235, 0.10) 0%, transparent 45%),
-                linear-gradient(180deg, #e7f1fa 0%, #f4f8fc 55%, #ffffff 100%) !important;
-        }
-        .block-container {
-            max-width: 920px !important;
-            padding: 2.2rem 1.6rem 3rem 1.6rem !important;
-            margin: 1.4rem auto !important;
-            background: rgba(255, 255, 255, 0.92) !important;
-            border: 1px solid #cfe0f2 !important;
-            border-radius: 26px !important;
-            box-shadow: 0 20px 50px rgba(23, 63, 99, 0.10) !important;
-            backdrop-filter: blur(8px);
+                radial-gradient(circle at 10% 6%, rgba(29, 79, 124, 0.16) 0%, transparent 40%),
+                radial-gradient(circle at 90% 12%, rgba(37, 99, 235, 0.12) 0%, transparent 42%),
+                linear-gradient(180deg, #e3effa 0%, #f2f7fc 55%, #ffffff 100%) !important;
         }
 
-        /* Forms & submit buttons in unified #1d4f7c blue */
-        [data-testid="stForm"] {
+        /* Main centered outer frame */
+        .stApp .main .block-container {
+            max-width: 900px !important;
+            padding: 2.2rem 1.6rem 2.8rem 1.6rem !important;
+            margin: 1.5rem auto !important;
+            background: rgba(255, 255, 255, 0.95) !important;
+            border: 1px solid #c7dcef !important;
+            border-radius: 26px !important;
+            box-shadow: 0 22px 52px rgba(23, 63, 99, 0.12) !important;
+        }
+
+        /* Cards & forms in unified #1d4f7c blue */
+        .stApp .main [data-testid="stForm"],
+        .stApp .main .mm-section-card {
             background: #ffffff !important;
-            border: 1px solid #d5e4f3 !important;
+            border: 1px solid #cfe0f2 !important;
             border-radius: 20px !important;
             padding: 1.25rem 1.35rem !important;
             box-shadow: 0 10px 26px rgba(23, 63, 99, 0.06) !important;
         }
-        [data-testid="stForm"] button[type="submit"],
-        .stButton > button {
+        .stApp .main [data-testid="stForm"] button[type="submit"],
+        .stApp .main .stButton > button {
             background: linear-gradient(135deg, #173f63 0%, #1d4f7c 65%, #2563eb 100%) !important;
             color: #ffffff !important;
             border: none !important;
