@@ -1066,6 +1066,28 @@ def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None):
     default_stars = int(rep.get("stars", bundle.get("stars", 24)) or 24)
     default_note = rep.get("teacher_note") or bundle.get("teacher_note") or "Super Kid today!"
 
+    import html as _html
+
+    meal_slots = {"Breakfast": "", "Lunch": "", "Snack": ""}
+    raw_meals_obj = rep.get("meals_breakdown") or bundle.get("meals_breakdown") or default_meals
+    if isinstance(raw_meals_obj, dict):
+        for k in meal_slots:
+            v = raw_meals_obj.get(k) or raw_meals_obj.get(k.lower())
+            if v:
+                meal_slots[k] = str(v).strip()
+    else:
+        parts = [p.strip() for p in str(raw_meals_obj).split(",") if p.strip()]
+        keys = list(meal_slots.keys())
+        for idx, part in enumerate(parts):
+            matched = next((k for k in keys if part.lower().startswith(k.lower())), None)
+            if matched:
+                meal_slots[matched] = part
+            elif idx < len(keys) and not meal_slots[keys[idx]]:
+                meal_slots[keys[idx]] = part
+    for k in meal_slots:
+        if not meal_slots[k]:
+            meal_slots[k] = k
+
     st.markdown("""
     <style>
       .mm-diary-grid { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 12px; }
@@ -1075,6 +1097,16 @@ def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None):
       }
       .mm-pill-title { font-size:12px; opacity:0.8; font-weight:700; }
       .mm-pill-val { font-size:15px; font-weight:800; margin-top:2px; }
+      .mm-meals-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin:6px 0 12px; }
+      .mm-meal-box {
+        border-radius:18px; padding:11px 14px; color:#102e4a;
+        box-shadow:0 8px 18px rgba(23, 63, 99, 0.08);
+      }
+      .mm-meal-breakfast { background:linear-gradient(145deg, #fff4e5 0%, #ffe3c2 100%); border:1.5px solid #f59e0b; }
+      .mm-meal-lunch     { background:linear-gradient(145deg, #e7f3ff 0%, #cfe6fc 100%); border:1.5px solid #2b8ac6; }
+      .mm-meal-snack     { background:linear-gradient(145deg, #fcebf4 0%, #f8d4e8 100%); border:1.5px solid #d95d9b; }
+      .mm-meal-label { font-size:12px; font-weight:800; opacity:0.88; margin-bottom:3px; }
+      .mm-meal-text  { font-size:14px; font-weight:700; line-height:1.35; }
       .mm-star-badge {
         display:inline-block; background:linear-gradient(135deg,#F58220,#EA5B9B);
         color:#fff; font-weight:800; padding:4px 12px; border-radius:999px;
@@ -1085,16 +1117,20 @@ def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None):
     with st.container(border=True):
         c1, c2 = st.columns([3, 1])
         with c1:
-            st.markdown(f"### 📒 Daily Diary — {child_name}")
+            st.markdown(f"### 📒 Daily Diary — {_html.escape(str(child_name))}")
             st.caption("Super Kid • اليوم بطل الحضانة")
         with c2:
             st.markdown(f"<div style='text-align:right'><span class='mm-star-badge'>⭐ {default_stars} Stars</span></div>", unsafe_allow_html=True)
 
         st.markdown(f"""
         <div class="mm-diary-grid">
-          <div class="mm-pill-card"><div class="mm-pill-title">😊 Mood</div><div class="mm-pill-val">{default_mood}</div></div>
-          <div class="mm-pill-card"><div class="mm-pill-title">🍽️ Meals</div><div class="mm-pill-val">{default_meals}</div></div>
-          <div class="mm-pill-card"><div class="mm-pill-title">😴 Nap Time</div><div class="mm-pill-val">{default_nap}</div></div>
+          <div class="mm-pill-card"><div class="mm-pill-title">😊 Mood</div><div class="mm-pill-val">{_html.escape(str(default_mood))}</div></div>
+          <div class="mm-pill-card"><div class="mm-pill-title">😴 Nap Time</div><div class="mm-pill-val">{_html.escape(str(default_nap))}</div></div>
+        </div>
+        <div class="mm-meals-grid">
+          <div class="mm-meal-box mm-meal-breakfast"><div class="mm-meal-label">🌅 Breakfast</div><div class="mm-meal-text">{_html.escape(meal_slots["Breakfast"])}</div></div>
+          <div class="mm-meal-box mm-meal-lunch"><div class="mm-meal-label">☀️ Lunch</div><div class="mm-meal-text">{_html.escape(meal_slots["Lunch"])}</div></div>
+          <div class="mm-meal-box mm-meal-snack"><div class="mm-meal-label">🍎 Snack</div><div class="mm-meal-text">{_html.escape(meal_slots["Snack"])}</div></div>
         </div>
         """, unsafe_allow_html=True)
 
