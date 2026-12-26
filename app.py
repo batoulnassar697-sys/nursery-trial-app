@@ -2014,3 +2014,38 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
                     _url = normalize_media_item(_cv).get("url") or _cv
                     _safe_show_video(_url)
 
+
+
+# === MISS_MAMY_NEW_CHILDREN_REQUESTS_PAGE ===
+if Page == "🆕 New Children Requests":
+    if str(_role).strip().lower() != "owner":
+        st.error(_bi("هذه الصفحة متاحة لصاحبة الحضانة فقط.", "This page is available for Nursery Owners only."))
+    else:
+        st.subheader(_bi("🆕 طلبات تسجيل الأطفال الجديدة", "🆕 New Children Requests"))
+
+        _db = st.session_state.get("db", {}) if isinstance(st.session_state.get("db"), dict) else {}
+        _reqs = []
+        for _key in ("new_children_requests", "pending_children", "admission_requests", "child_requests"):
+            _val = st.session_state.get(_key) or _db.get(_key)
+            if isinstance(_val, list) and _val:
+                _reqs = _val
+                break
+            if isinstance(_val, dict) and _val:
+                _reqs = [dict(v, id=k) if isinstance(v, dict) else {"id": k, "value": v} for k, v in _val.items()]
+                break
+
+        if not _reqs:
+            st.info(
+                _bi(
+                    "لا توجد طلبات تسجيل أطفال جديدة حالياً.",
+                    "No new children requests at the moment."
+                )
+            )
+        else:
+            for _idx, _req in enumerate(_reqs):
+                with st.container(border=True):
+                    _name = _req.get("child_name") or _req.get("name") or _req.get("id") or f"Request #{_idx + 1}"
+                    _parent = _req.get("parent_name") or _req.get("parent_username") or "-"
+                    _age = _req.get("age") or _req.get("dob") or "-"
+                    _status = _req.get("status") or "pending"
+                    st.markdown(f"**{_name}** — {_bi('ولي الأمر', 'Parent')}: {_parent} | {_bi('العمر', 'Age')}: {_age} | `{_status}`")
