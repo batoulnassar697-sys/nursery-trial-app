@@ -211,8 +211,8 @@ def require_login(config: dict) -> str | None:
                 color: #374151;
             }}
             [data-testid="stForm"] {{
-                background: rgba(255, 255, 255, 0.96) !important;
-                border: 1px solid #dce6f0 !important;
+                background: linear-gradient(180deg, #e7f2fc 0%, #d4e6f6 100%) !important;
+                border: 1.5px solid #93bce0 !important;
                 border-radius: 22px !important;
                 padding: 1.4rem 1.55rem !important;
                 box-shadow: 0 12px 30px rgba(23, 63, 99, 0.09) !important;
@@ -225,7 +225,7 @@ def require_login(config: dict) -> str | None:
                 text-align: {align_css} !important;
             }}
             [data-testid="stForm"] button[type="submit"] {{
-                background: linear-gradient(135deg, #1d4f7c 0%, #2b6cb0 62%, #c9568b 160%) !important;
+                background: linear-gradient(135deg, #173f63 0%, #1d4f7c 65%, #2563eb 100%) !important;
                 color: #ffffff !important;
                 border: none !important;
                 border-radius: 12px !important;
