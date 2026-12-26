@@ -134,6 +134,51 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# === MISS_MAMY_LOGIN_SKIN_START ===
+st.markdown(
+    """
+    <style>
+        /* Match login / lock card with the rest of Miss Mamy British Academy */
+        [data-testid="stForm"] {
+            background: rgba(255, 255, 255, 0.96) !important;
+            border: 1px solid #dce6f0 !important;
+            border-radius: 22px !important;
+            padding: 1.5rem 1.6rem !important;
+            box-shadow: 0 14px 34px rgba(23, 63, 99, 0.10) !important;
+        }
+        [data-testid="stForm"] input,
+        [data-testid="stForm"] [data-baseweb="input"] > div {
+            border-radius: 12px !important;
+            border-color: #d5e0ec !important;
+        }
+        [data-testid="stForm"] button[kind="primary"],
+        [data-testid="stForm"] button[type="submit"] {
+            background: linear-gradient(135deg, #1d4f7c 0%, #2b6cb0 65%, #c9568b 165%) !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 12px !important;
+            font-weight: 700 !important;
+            padding: 0.6rem 1.2rem !important;
+            box-shadow: 0 8px 20px rgba(29, 79, 124, 0.18) !important;
+        }
+        .mm-login-brand {
+            background: linear-gradient(125deg, #173f63 0%, #1d4f7c 58%, #c9568b 150%);
+            color: #ffffff !important;
+            border-radius: 20px;
+            padding: 1.15rem 1.4rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 12px 26px rgba(23, 63, 99, 0.16);
+        }
+        .mm-login-brand h2, .mm-login-brand p {
+            color: #ffffff !important;
+            margin: 0;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+# === MISS_MAMY_LOGIN_SKIN_END ===
+
 enforce_app_lock_or_stop()
 st.markdown(
     """
