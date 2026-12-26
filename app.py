@@ -701,6 +701,10 @@ st.markdown(
 )
 
 _cfg = load_access_config()
+
+if not st.session_state.get("auth_user"):
+    st.caption("BUILD: c7715a4")
+
 _u = require_login(_cfg)
 if not _u:
     with st.sidebar:
