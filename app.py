@@ -1513,23 +1513,19 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
                 f"No daily report saved for {sel_cid} on {rdate}."
             ))
         else:
-            st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid].get('name', sel_cid)} ({rdate})", f"📋 Daily Report — {children[sel_cid].get('name', sel_cid)} ({rdate})"))
-            # === MISS_MAMY_PARENTS_HOOK ===
-        # === MISS_MAMY_PARENTS_HUB_HOOK ===
-        # === MISS_MAMY_EXPORT_HOOK ===
-        if "Render_daily_diary_export" in globals():
-            Render_daily_diary_export(*_mm_current_child_pair())
-        if "Render_kid_avatar_and_hero" in globals():
-            Render_kid_avatar_and_hero(*_mm_current_child_pair())
-        if "Render_active_nav_mini_game" in globals():
-            Render_active_nav_mini_game(*_mm_current_child_pair())
-
             _mm_cid = sel_cid
             _mm_cname = children[sel_cid].get("name", sel_cid)
+            # === MISS_MAMY_PARENTS_HOOK ===
+            # === MISS_MAMY_PARENTS_HUB_HOOK ===
+            # === MISS_MAMY_EXPORT_HOOK ===
+            if "Render_daily_diary_export" in globals():
+                Render_daily_diary_export(_mm_cid, _mm_cname)
+            if "Render_kid_avatar_and_hero" in globals():
+                Render_kid_avatar_and_hero(_mm_cid, _mm_cname)
+            if "Render_active_nav_mini_game" in globals():
+                Render_active_nav_mini_game(_mm_cid, _mm_cname)
             if "Render_journey_and_play_strip" in globals():
-                Render_journey_and_play_strip(*_mm_current_child_pair())
-            if "Render_daily_diary_card" in globals():
-                Render_daily_diary_card(*_mm_current_child_pair())
+                Render_journey_and_play_strip(_mm_cid, _mm_cname)
 
             _mm_render_parent_daily_report(
                 _mm_cid,
@@ -1537,7 +1533,7 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
                 rdate,
                 rep_text,
                 media_info=media_info,
-                show_card=False,
+                show_card=True,
             )
             for p_vid in _media_urls(list(media_info.get("activity_videos", [])) + list(media_info.get("booklet_videos", []))):
                 _safe_show_video(p_vid)
