@@ -673,25 +673,25 @@ st.markdown(
                 linear-gradient(180deg, #e3effa 0%, #f2f7fc 55%, #ffffff 100%) !important;
         }
 
-        /* Main centered outer frame */
+        /* Main centered outer frame (soft blue instead of white) */
         .stApp .main .block-container {
             max-width: 900px !important;
             padding: 2.2rem 1.6rem 2.8rem 1.6rem !important;
             margin: 1.5rem auto !important;
-            background: rgba(255, 255, 255, 0.95) !important;
-            border: 1px solid #c7dcef !important;
+            background: linear-gradient(180deg, #d7e8f6 0%, #e4eff9 100%) !important;
+            border: 1px solid #b4d1ea !important;
             border-radius: 26px !important;
-            box-shadow: 0 22px 52px rgba(23, 63, 99, 0.12) !important;
+            box-shadow: 0 22px 52px rgba(23, 63, 99, 0.14) !important;
         }
 
-        /* Cards & forms in unified #1d4f7c blue */
+        /* Cards & forms in unified #1d4f7c blue tint */
         .stApp .main [data-testid="stForm"],
         .stApp .main .mm-section-card {
-            background: #ffffff !important;
-            border: 1px solid #cfe0f2 !important;
+            background: linear-gradient(180deg, #edf5fc 0%, #e3eff9 100%) !important;
+            border: 1px solid #b8d4ec !important;
             border-radius: 20px !important;
             padding: 1.25rem 1.35rem !important;
-            box-shadow: 0 10px 26px rgba(23, 63, 99, 0.06) !important;
+            box-shadow: 0 10px 26px rgba(23, 63, 99, 0.08) !important;
         }
         .stApp .main [data-testid="stForm"] button[type="submit"],
         .stApp .main .stButton > button {
