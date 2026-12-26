@@ -611,7 +611,7 @@ def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=
 # === MISS_MAMY_UNIFIED_DAILY_REPORT_END ===
 
 
-def Render_daily_diary_card(cid, child_name="Child"):
+def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None):
     db = st.session_state.get("db", {})
     reports = db.get("reports", {})
     rep = reports.get(cid, {}) if isinstance(reports, dict) else {}
