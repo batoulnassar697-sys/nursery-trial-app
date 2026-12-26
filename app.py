@@ -761,18 +761,23 @@ if not st.session_state.get("auth_user"):
     st.caption("BUILD: c7715a4")
 
 
+
+def _mm_render_html_frame(html_str: str, height: int = 395):
+    if hasattr(st, "iframe"):
+        return st.iframe(html_str, height=height)
+    if hasattr(st, "html"):
+        return st.html(html_str)
+    return components.html(html_str, height=height)
+
 # === WELCOME SPLASH (BEAR WAVING HELLO & AUTO-DISMISS) ===
 if "mm_splash_seen" not in st.session_state:
     st.session_state["mm_splash_seen"] = False
 
 if not st.session_state.get("auth_user") and not st.session_state["mm_splash_seen"]:
     import time
-    import streamlit.components.v1 as components
-
     _splash_slot = st.empty()
     with _splash_slot.container():
-        components.html(
-            """
+        _mm_render_html_frame("""
             <style>
                 .mm-splash-wrap {
                     display: flex;
@@ -857,9 +862,7 @@ if not st.session_state.get("auth_user") and not st.session_state["mm_splash_see
                     Miss Mamy British Academy
                 </div>
             </div>
-            """,
-            height=395,
-        )
+            """, height=395)
     time.sleep(2.55)
     st.session_state["mm_splash_seen"] = True
     _splash_slot.empty()
