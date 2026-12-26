@@ -135,10 +135,6 @@ st.markdown(
 )
 
 enforce_app_lock_or_stop()
-_mm_render_outer_hero()
-
-
-
 st.markdown(
     """
     <style>
@@ -605,12 +601,13 @@ with _top_c1:
     )
     st.session_state.ui_lang = _picked_lang
     st.query_params["lang"] = "ar" if _picked_lang == "العربية" else "en"
+_mm_render_outer_hero()
 
 if st.session_state.ui_lang == "العربية":
     st.markdown(
         """
         <style>
-            .stApp { direction: rtl; text-align: right; }
+            .stApp .block-container { direction: rtl; text-align: right; }
             .stMarkdown, .stText, label, p, h1, h2, h3, .stRadio > label { text-align: right; }
         </style>
         """,
@@ -620,7 +617,7 @@ else:
     st.markdown(
         """
         <style>
-            .stApp { direction: ltr; text-align: left; }
+            .stApp .block-container { direction: ltr; text-align: left; }
         </style>
         """,
         unsafe_allow_html=True,
@@ -648,7 +645,6 @@ if "sw_registered" not in st.session_state:
     st.session_state.sw_registered = True
     st.iframe("<script>if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update())); }</script>", height=1)
 
-st.title("🏫 الحضانة | Nursery App" if st.session_state.get("ui_lang", "العربية") == "العربية" else "🏫 Nursery App")
 BASE_DIR = Path("/home/mariam/nursery_app")
 DATA_FILE = BASE_DIR / "data.json"
 import tempfile
@@ -1121,11 +1117,10 @@ st.markdown("""
 
 .stApp {
   background:
-    radial-gradient(circle at 8% 8%, rgba(245, 130, 32, 0.12), transparent 30%),
-    radial-gradient(circle at 92% 12%, rgba(43, 138, 198, 0.14), transparent 34%),
-    linear-gradient(180deg, #F3F9FD 0%, #FFFDF8 55%, #F4FBF6 100%) !important;
-  font-family: 'Fredoka', 'Cairo', sans-serif !important;
-  padding-bottom: 84px !important;
+    radial-gradient(circle at 8% 8%, rgba(29, 79, 124, 0.10), transparent 34%),
+    radial-gradient(circle at 92% 12%, rgba(201, 86, 139, 0.10), transparent 32%),
+    linear-gradient(180deg, #f7fafe 0%, #fdf8fb 55%, #f2f6fb 100%) !important;
+  color: #111827 !important;
 }
 
 [data-testid="stSidebar"] {
