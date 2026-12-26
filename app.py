@@ -212,6 +212,35 @@ st.markdown(
 )
 # === MISS_MAMY_OUTER_SKIN_END ===
 
+# === MISS_MAMY_HERO_BANNER_START ===
+def _mm_render_outer_hero():
+    is_ar = _is_ar_now() if "_is_ar_now" in globals() else (st.session_state.get("ui_lang", "العربية") == "العربية")
+    if is_ar:
+        dir_attr = "rtl"
+        align_css = "right"
+        badge = "أكاديمية ميس مامي البريطانية"
+        title = "بوابة أولياء الأمور والإدارة اليومية"
+        subtitle = "متابعة التقارير اليومية، النجوم، الصور، والأنشطة التفاعلية في مكان واحد."
+    else:
+        dir_attr = "ltr"
+        align_css = "left"
+        badge = "Miss Mamy British Academy"
+        title = "Parent Portal & Daily Nursery Hub"
+        subtitle = "Daily reports, star bank, classroom media, and interactive play in one place."
+
+    st.markdown(
+        f"""
+        <div class="mm-outer-hero" dir="{dir_attr}" style="text-align: {align_css};">
+            <div style="font-size: 0.85rem; opacity: 0.92; font-weight: 700; margin-bottom: 0.35rem;">🏫 {badge}</div>
+            <h1 style="font-size: 1.55rem; font-weight: 800; line-height: 1.25;">{title}</h1>
+            <p style="font-size: 0.96rem; opacity: 0.94; margin-top: 0.4rem;">{subtitle}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+# === MISS_MAMY_HERO_BANNER_END ===
+
+
 # === Miss Mamy British Academy Branding ===
 import base64 as _mm_b64
 from pathlib import Path as _MmPath
