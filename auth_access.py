@@ -243,18 +243,32 @@ def require_login(config: dict) -> str | None:
         unsafe_allow_html=True,
     )
 
-    # 1) بوابة أولياء الأمور -> تحتها تسجيل الدخول بنفس الشكل
+    # 1) بوابة أولياء الأمور -> رأس مدمج مباشرة فوق بوكس تسجيل الدخول
     portal_title = "👨‍👩‍👧 بوابة أولياء الأمور والإدارة" if is_ar else "👨‍👩‍👧 Parents & Staff Portal"
     portal_desc = (
         "سجّل دخولك لمتابعة التقارير اليومية، النجوم، والصور حسب صلاحيات حسابك."
         if is_ar
         else "Sign in to view daily reports, stars, and classroom media for your account."
     )
-    st.markdown(
-        f'<div class="mm-section-card"><h3>{portal_title}</h3><p>{portal_desc}</p></div>',
-        unsafe_allow_html=True,
-    )
     with st.form("login_form"):
+        st.markdown(
+            f"""
+            <div style="
+                background: linear-gradient(125deg, #173f63 0%, #1d4f7c 100%);
+                color: #ffffff;
+                border-radius: 16px;
+                padding: 1rem 1.25rem;
+                margin: -0.35rem -0.35rem 1rem -0.35rem;
+                direction: {dir_attr};
+                text-align: {align_css};
+                box-shadow: 0 8px 20px rgba(23, 63, 99, 0.16);
+            ">
+                <div style="font-size: 1.15rem; font-weight: 800; color: #ffffff;">{portal_title}</div>
+                <div style="font-size: 0.9rem; opacity: 0.95; color: #ffffff; margin-top: 0.25rem;">{portal_desc}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         u = st.text_input(_auth_bi("اسم المستخدم", "Username"))
         p = st.text_input(_auth_bi("كلمة المرور", "Password"), type="password")
         ok_btn = st.form_submit_button("تسجيل الدخول" if is_ar else "Login")
@@ -265,7 +279,6 @@ def require_login(config: dict) -> str | None:
             st.rerun()
         else:
             st.error(err)
-
     st.divider()
 
     # 2) تعريف ميس مامي -> تحته التقديم بنفس الشكل
