@@ -614,8 +614,21 @@ def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=
 def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None):
     db = st.session_state.get("db", {})
     reports = db.get("reports", {})
-    rep = reports.get(cid, {}) if isinstance(reports, dict) else {}
-    bundle = st.session_state.get("child_reports", {}).get(cid, {})
+    raw_rep = reports.get(cid, {}) if isinstance(reports, dict) else {}
+    if isinstance(raw_rep, tuple):
+        rep = raw_rep[0] if (raw_rep and isinstance(raw_rep[0], dict)) else {}
+    elif isinstance(raw_rep, dict):
+        rep = raw_rep
+    else:
+        rep = {}
+
+    raw_bundle = st.session_state.get("child_reports", {}).get(cid, {}) if isinstance(st.session_state.get("child_reports", {}), dict) else {}
+    if isinstance(raw_bundle, tuple):
+        bundle = raw_bundle[0] if (raw_bundle and isinstance(raw_bundle[0], dict)) else {}
+    elif isinstance(raw_bundle, dict):
+        bundle = raw_bundle
+    else:
+        bundle = {}
 
     default_mood = rep.get("mood") or bundle.get("mood") or "Happy 😊"
     default_meals = rep.get("meals") or bundle.get("meals") or "Breakfast, Lunch, Snack"
