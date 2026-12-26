@@ -135,6 +135,7 @@ st.markdown(
 )
 
 enforce_app_lock_or_stop()
+_mm_render_outer_hero()
 
 
 
@@ -213,8 +214,24 @@ st.markdown(
 # === MISS_MAMY_OUTER_SKIN_END ===
 
 # === MISS_MAMY_HERO_BANNER_START ===
+def _mm_is_ar_ui() -> bool:
+    for k in ("ui_lang", "lang", "app_lang", "selected_lang"):
+        v = st.session_state.get(k)
+        if isinstance(v, str) and v.strip():
+            vl = v.strip().lower()
+            if vl in ("العربية", "ar", "arabic", "عربي"):
+                return True
+            if vl in ("english", "en", "إنجليزي", "الانجليزية"):
+                return False
+    if "_is_ar_now" in globals():
+        try:
+            return bool(_is_ar_now())
+        except Exception:
+            pass
+    return True
+
 def _mm_render_outer_hero():
-    is_ar = _is_ar_now() if "_is_ar_now" in globals() else (st.session_state.get("ui_lang", "العربية") == "العربية")
+    is_ar = _mm_is_ar_ui()
     if is_ar:
         dir_attr = "rtl"
         align_css = "right"
@@ -231,9 +248,9 @@ def _mm_render_outer_hero():
     st.markdown(
         f"""
         <div class="mm-outer-hero" dir="{dir_attr}" style="text-align: {align_css};">
-            <div style="font-size: 0.85rem; opacity: 0.92; font-weight: 700; margin-bottom: 0.35rem;">🏫 {badge}</div>
+            <div style="font-size: 0.85rem; opacity: 0.94; font-weight: 700; margin-bottom: 0.35rem;">🏫 {badge}</div>
             <h1 style="font-size: 1.55rem; font-weight: 800; line-height: 1.25;">{title}</h1>
-            <p style="font-size: 0.96rem; opacity: 0.94; margin-top: 0.4rem;">{subtitle}</p>
+            <p style="font-size: 0.96rem; opacity: 0.95; margin-top: 0.4rem;">{subtitle}</p>
         </div>
         """,
         unsafe_allow_html=True,
