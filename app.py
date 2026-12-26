@@ -694,6 +694,43 @@ st.markdown(
             box-shadow: 0 10px 26px rgba(23, 63, 99, 0.08) !important;
         }
 
+
+        /* Deep override for white boxes inside forms, inputs, selects & containers */
+        .stApp .main [data-testid="stForm"],
+        .stApp .main [data-testid="stForm"] > div,
+        .stApp .main [data-testid="stVerticalBlockBorderWrapper"],
+        .stApp .main .stTextInput > div > div,
+        .stApp .main .stTextArea > div > div,
+        .stApp .main [data-baseweb="base-input"],
+        .stApp .main [data-baseweb="input"],
+        .stApp .main [data-baseweb="input"] > div,
+        .stApp .main [data-baseweb="select"] > div,
+        .stApp .main [data-baseweb="textarea"] {
+            background-color: #dfeefb !important;
+            background: #dfeefb !important;
+            color: #102e4a !important;
+            border-color: #8fb8de !important;
+        }
+
+        .stApp .main [data-testid="stForm"] input,
+        .stApp .main [data-testid="stForm"] textarea {
+            background-color: transparent !important;
+            color: #102e4a !important;
+            -webkit-text-fill-color: #102e4a !important;
+        }
+
+        .stApp .main [data-testid="stForm"] input::placeholder,
+        .stApp .main [data-testid="stForm"] textarea::placeholder {
+            color: #4b7399 !important;
+            opacity: 1 !important;
+        }
+
+        .stApp .main [data-testid="stForm"] {
+            background: linear-gradient(180deg, #e7f2fc 0%, #d6e8f8 100%) !important;
+            border: 1.5px solid #96bee2 !important;
+            border-radius: 20px !important;
+        }
+
         /* Blue-tinted inputs & boxes inside forms */
         .stApp .main [data-testid="stForm"] input,
         .stApp .main [data-testid="stForm"] textarea,
