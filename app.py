@@ -602,7 +602,6 @@ with _top_c1:
     st.session_state.ui_lang = _picked_lang
     st.query_params["lang"] = "ar" if _picked_lang == "العربية" else "en"
 _mm_render_outer_hero()
-
 if st.session_state.ui_lang == "العربية":
     st.markdown(
         """
