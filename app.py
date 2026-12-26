@@ -644,6 +644,62 @@ else:
         unsafe_allow_html=True,
     )
 from auth_access import load_access_config, render_access_sidebar_and_admin, require_login
+
+# === OUTER PAGE SHELL THEME (BLUE / CLEAN) ===
+st.markdown(
+    """
+    <style>
+        /* Hide Streamlit default chrome & oversized background overlays */
+        #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] {
+            visibility: hidden;
+            height: 0;
+        }
+        [data-testid="stAppViewContainer"]::before,
+        [data-testid="stAppViewContainer"] > .main::before,
+        .stApp::before {
+            display: none !important;
+            content: none !important;
+        }
+
+        /* Outer background & centered frame */
+        .stApp, [data-testid="stAppViewContainer"] {
+            background:
+                radial-gradient(circle at 12% 8%, rgba(29, 79, 124, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 88% 14%, rgba(37, 99, 235, 0.10) 0%, transparent 45%),
+                linear-gradient(180deg, #e7f1fa 0%, #f4f8fc 55%, #ffffff 100%) !important;
+        }
+        .block-container {
+            max-width: 920px !important;
+            padding: 2.2rem 1.6rem 3rem 1.6rem !important;
+            margin: 1.4rem auto !important;
+            background: rgba(255, 255, 255, 0.92) !important;
+            border: 1px solid #cfe0f2 !important;
+            border-radius: 26px !important;
+            box-shadow: 0 20px 50px rgba(23, 63, 99, 0.10) !important;
+            backdrop-filter: blur(8px);
+        }
+
+        /* Forms & submit buttons in unified #1d4f7c blue */
+        [data-testid="stForm"] {
+            background: #ffffff !important;
+            border: 1px solid #d5e4f3 !important;
+            border-radius: 20px !important;
+            padding: 1.25rem 1.35rem !important;
+            box-shadow: 0 10px 26px rgba(23, 63, 99, 0.06) !important;
+        }
+        [data-testid="stForm"] button[type="submit"],
+        .stButton > button {
+            background: linear-gradient(135deg, #173f63 0%, #1d4f7c 65%, #2563eb 100%) !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 12px !important;
+            font-weight: 700 !important;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 _cfg = load_access_config()
 _u = require_login(_cfg)
 if not _u:
