@@ -655,11 +655,7 @@ def Render_daily_diary_card(cid, child_name="Child"):
                 db.setdefault("reports", {}).setdefault(cid, {}).update({
                     "mood": mood, "stars": int(stars), "meals": meals, "nap": nap, "teacher_note": note
                 })
-                if "Save_db" in globals() and callable(globals()["Save_db"]):
-                    try:
-                        Save_db(db)
-                    except Exception:
-                        pass
+                _mm_persist_db(db)
                 st.success("Saved!")
                 st.rerun()
 # === MISS_MAMY_DAILY_DIARY_CARD_END ===
@@ -694,27 +690,15 @@ def Render_teacher_star_controls(cid, child_name="Child"):
         c_info.markdown(f"⭐ **Star Bank — {child_name}:** `{cur_stars}`")
         if c_b1.button("+1 ⭐", key=f"mm_add1_{cid}", use_container_width=True):
             rep["stars"] = cur_stars + 1
-            if "Save_db" in globals() and callable(globals()["Save_db"]):
-                try:
-                    Save_db(db)
-                except Exception:
-                    pass
+            _mm_persist_db(db)
             st.rerun()
         if c_b2.button("+5 ⭐", key=f"mm_add5_{cid}", use_container_width=True):
             rep["stars"] = cur_stars + 5
-            if "Save_db" in globals() and callable(globals()["Save_db"]):
-                try:
-                    Save_db(db)
-                except Exception:
-                    pass
+            _mm_persist_db(db)
             st.rerun()
         if c_b3.button("-1", key=f"mm_sub1_{cid}", use_container_width=True):
             rep["stars"] = max(0, cur_stars - 1)
-            if "Save_db" in globals() and callable(globals()["Save_db"]):
-                try:
-                    Save_db(db)
-                except Exception:
-                    pass
+            _mm_persist_db(db)
             st.rerun()
 # === MISS_MAMY_STARS_HELPER_END ===
 
@@ -748,11 +732,7 @@ def Render_kid_avatar_and_hero(cid, child_name="Child"):
             )
             if chosen != current_avatar:
                 info["avatar"] = chosen
-                if "Save_db" in globals() and callable(globals()["Save_db"]):
-                    try:
-                        Save_db(db)
-                    except Exception:
-                        pass
+                _mm_persist_db(db)
                 st.rerun()
 
 def Render_active_nav_mini_game(cid, child_name="Child"):
@@ -800,11 +780,7 @@ def Render_play_zone_activities(cid, child_name="Child"):
             if st.button("Check & Earn +1 ⭐", key=f"mm_cnt_chk_{cid}"):
                 if choice == "5":
                     rep["stars"] = int(rep.get("stars", 24) or 24) + 1
-                    if "Save_db" in globals() and callable(globals()["Save_db"]):
-                        try:
-                            Save_db(db)
-                        except Exception:
-                            pass
+                    _mm_persist_db(db)
                     st.success("Awesome! +1 Star added to Star Bank.")
                     st.rerun()
                 else:
@@ -867,6 +843,22 @@ def Render_daily_diary_export(cid, child_name="Child"):
         key=f"mm_dl_diary_{cid}",
     )
 # === MISS_MAMY_DIARY_EXPORT_END ===
+
+# === MISS_MAMY_PERSIST_HELPER_START ===
+def _mm_persist_db(db=None):
+    payload = db if isinstance(db, dict) else st.session_state.get("db", {})
+    save_fn = globals().get("Save_db")
+    if callable(save_fn):
+        try:
+            save_fn(payload)
+            st.session_state["mm_last_save_ok"] = True
+            return True
+        except Exception as exc:
+            st.session_state["mm_last_save_ok"] = False
+            st.session_state["mm_last_save_err"] = str(exc)
+            return False
+    return False
+# === MISS_MAMY_PERSIST_HELPER_END ===
 
 def Get_child_bundle(cid):
     if cid not in st.session_state.child_reports:
