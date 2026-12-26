@@ -590,6 +590,80 @@ def Init_state():
     if "child_reports" not in st.session_state:
         st.session_state.child_reports = {}
 
+# === MISS_MAMY_DAILY_DIARY_CARD_START ===
+def Render_daily_diary_card(cid, child_name="Child"):
+    db = st.session_state.get("db", {})
+    reports = db.get("reports", {})
+    rep = reports.get(cid, {}) if isinstance(reports, dict) else {}
+    bundle = st.session_state.get("child_reports", {}).get(cid, {})
+
+    default_mood = rep.get("mood") or bundle.get("mood") or "Happy 😊"
+    default_meals = rep.get("meals") or bundle.get("meals") or "Breakfast, Lunch, Snack"
+    default_nap = rep.get("nap") or bundle.get("nap") or "1:15 PM - 2:45 PM"
+    default_stars = int(rep.get("stars", bundle.get("stars", 24)) or 24)
+    default_note = rep.get("teacher_note") or bundle.get("teacher_note") or "Super Kid today!"
+
+    st.markdown("""
+    <style>
+      .mm-diary-grid { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 12px; }
+      .mm-pill-card {
+        flex:1 1 170px; background:#F7FBFF; border:2px solid rgba(43,138,198,0.22);
+        border-radius:18px; padding:10px 14px; color:#1D4F7C;
+      }
+      .mm-pill-title { font-size:12px; opacity:0.8; font-weight:700; }
+      .mm-pill-val { font-size:15px; font-weight:800; margin-top:2px; }
+      .mm-star-badge {
+        display:inline-block; background:linear-gradient(135deg,#F58220,#EA5B9B);
+        color:#fff; font-weight:800; padding:4px 12px; border-radius:999px;
+      }
+    </style>
+    """, unsafe_allow_html=True)
+
+    with st.container(border=True):
+        c1, c2 = st.columns([3, 1])
+        with c1:
+            st.markdown(f"### 📒 Daily Diary — {child_name}")
+            st.caption("Super Kid • اليوم بطل الحضانة")
+        with c2:
+            st.markdown(f"<div style='text-align:right'><span class='mm-star-badge'>⭐ {default_stars} Stars</span></div>", unsafe_allow_html=True)
+
+        st.markdown(f"""
+        <div class="mm-diary-grid">
+          <div class="mm-pill-card"><div class="mm-pill-title">😊 Mood</div><div class="mm-pill-val">{default_mood}</div></div>
+          <div class="mm-pill-card"><div class="mm-pill-title">🍽️ Meals</div><div class="mm-pill-val">{default_meals}</div></div>
+          <div class="mm-pill-card"><div class="mm-pill-title">😴 Nap Time</div><div class="mm-pill-val">{default_nap}</div></div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.info(f"💬 Teacher's Note: {default_note}")
+
+        with st.expander("Update Today's Diary / تحديث اليومية"):
+            m_col, s_col = st.columns([2, 1])
+            mood = m_col.selectbox(
+                "Mood",
+                ["Happy 😊", "Calm 😌", "Energetic 🤩", "Sleepy 😴"],
+                index=["Happy 😊", "Calm 😌", "Energetic 🤩", "Sleepy 😴"].index(default_mood)
+                if default_mood in ["Happy 😊", "Calm 😌", "Energetic 🤩", "Sleepy 😴"] else 0,
+                key=f"mm_mood_{cid}",
+            )
+            stars = s_col.number_input("Stars Bank", min_value=0, max_value=999, value=default_stars, key=f"mm_stars_{cid}")
+            meals = st.text_input("Meals", value=default_meals, key=f"mm_meals_{cid}")
+            nap = st.text_input("Nap Time", value=default_nap, key=f"mm_nap_{cid}")
+            note = st.text_area("Teacher's Note", value=default_note, key=f"mm_note_{cid}")
+
+            if st.button("Save Diary", key=f"mm_save_diary_{cid}"):
+                db.setdefault("reports", {}).setdefault(cid, {}).update({
+                    "mood": mood, "stars": int(stars), "meals": meals, "nap": nap, "teacher_note": note
+                })
+                if "Save_db" in globals() and callable(globals()["Save_db"]):
+                    try:
+                        Save_db(db)
+                    except Exception:
+                        pass
+                st.success("Saved!")
+                st.rerun()
+# === MISS_MAMY_DAILY_DIARY_CARD_END ===
+
 def Get_child_bundle(cid):
     if cid not in st.session_state.child_reports:
         al, bl, cl, ml, mhl = Activitylog(), Bookletlog(), Circletimelog(), Meallog(), Monthlyhighlightslog()
