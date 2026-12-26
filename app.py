@@ -27,6 +27,60 @@ def _is_ar_now() -> bool:
 
 st.set_page_config(page_title="الحضانة | Nursery App", layout="wide")
 
+# === MISS_MAMY_OUTER_THEME_START ===
+def _mm_apply_outer_theme():
+    st.markdown(
+        """
+        <style>
+        .stApp {
+            background: linear-gradient(180deg, #F7FAFC 0%, #FDF8FA 55%, #F4F7FB 100%);
+        }
+        .block-container {
+            padding-top: 1.4rem;
+            padding-bottom: 3rem;
+            max-width: 1180px;
+        }
+        [data-testid="stSidebar"] {
+            background: #FFFFFF;
+            border-right: 1px solid #E6ECF2;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"] {
+            background: #FFFFFF;
+            border-radius: 18px;
+            border: 1px solid #E5ECF3;
+            box-shadow: 0 8px 24px rgba(29, 79, 124, 0.06);
+            padding: 0.35rem 0.5rem;
+        }
+        .stButton > button[kind="primary"] {
+            background: linear-gradient(135deg, #1D4F7C 0%, #2B6CB0 100%);
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            box-shadow: 0 6px 16px rgba(29, 79, 124, 0.18);
+        }
+        .stButton > button:hover {
+            transform: translateY(-1px);
+        }
+        .mm-hero-banner {
+            background: linear-gradient(120deg, #1D4F7C 0%, #2B6CB0 62%, #EA5B9B 140%);
+            color: #FFFFFF;
+            padding: 1.35rem 1.6rem;
+            border-radius: 22px;
+            margin-bottom: 1.1rem;
+            box-shadow: 0 12px 28px rgba(29, 79, 124, 0.16);
+        }
+        .mm-hero-banner h1, .mm-hero-banner p {
+            color: #FFFFFF !important;
+            margin: 0;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+# === MISS_MAMY_OUTER_THEME_END ===
+
+_mm_apply_outer_theme()
+
 st.markdown(
     """
     <style>
