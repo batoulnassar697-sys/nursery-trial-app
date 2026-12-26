@@ -1241,27 +1241,41 @@ def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None):
 
         st.info(f"💬 Teacher's Note: {default_note}")
 
-        with st.expander("Update Today's Diary / تحديث اليومية"):
-            m_col, s_col = st.columns([2, 1])
-            mood = m_col.selectbox(
-                "Mood",
-                ["Happy 😊", "Calm 😌", "Energetic 🤩", "Sleepy 😴"],
-                index=["Happy 😊", "Calm 😌", "Energetic 🤩", "Sleepy 😴"].index(default_mood)
-                if default_mood in ["Happy 😊", "Calm 😌", "Energetic 🤩", "Sleepy 😴"] else 0,
-                key=f"mm_mood_{cid}",
+        _si = st.session_state.get("session_info") or globals().get("session_info") or {}
+        _role_now = str(
+            st.session_state.get("auth_role")
+            or (_si.get("role") if isinstance(_si, dict) else "")
+            or globals().get("_role")
+            or "parent"
+        ).strip().lower()
+        if _role_now == "parent":
+            st.markdown(
+                '<div style="background:linear-gradient(135deg,#e6f2fc 0%,#d4e8f8 100%);border:1.5px solid #8fb8de;border-radius:14px;padding:9px 14px;color:#102e4a;font-weight:700;font-size:13px;margin-top:6px;">🔒 Read-only view for parents • عرض للقراءة فقط لولي الأمر</div>',
+                unsafe_allow_html=True,
             )
-            stars = s_col.number_input("Stars Bank", min_value=0, max_value=999, value=default_stars, key=f"mm_stars_{cid}")
-            meals = st.text_input("Meals", value=default_meals, key=f"mm_meals_{cid}")
-            nap = st.text_input("Nap Time", value=default_nap, key=f"mm_nap_{cid}")
-            note = st.text_area("Teacher's Note", value=default_note, key=f"mm_note_{cid}")
+        else:
+            with st.expander("Update Today's Diary / تحديث اليومية"):
 
-            if st.button("Save Diary", key=f"mm_save_diary_{cid}"):
-                db.setdefault("reports", {}).setdefault(cid, {}).update({
-                    "mood": mood, "stars": int(stars), "meals": meals, "nap": nap, "teacher_note": note
-                })
-                _mm_persist_db(db)
-                st.success("Saved!")
-                st.rerun()
+                m_col, s_col = st.columns([2, 1])
+                mood = m_col.selectbox(
+                    "Mood",
+                    ["Happy 😊", "Calm 😌", "Energetic 🤩", "Sleepy 😴"],
+                    index=["Happy 😊", "Calm 😌", "Energetic 🤩", "Sleepy 😴"].index(default_mood)
+                    if default_mood in ["Happy 😊", "Calm 😌", "Energetic 🤩", "Sleepy 😴"] else 0,
+                    key=f"mm_mood_{cid}",
+                )
+                stars = s_col.number_input("Stars Bank", min_value=0, max_value=999, value=default_stars, key=f"mm_stars_{cid}")
+                meals = st.text_input("Meals", value=default_meals, key=f"mm_meals_{cid}")
+                nap = st.text_input("Nap Time", value=default_nap, key=f"mm_nap_{cid}")
+                note = st.text_area("Teacher's Note", value=default_note, key=f"mm_note_{cid}")
+
+                if st.button("Save Diary", key=f"mm_save_diary_{cid}"):
+                    db.setdefault("reports", {}).setdefault(cid, {}).update({
+                        "mood": mood, "stars": int(stars), "meals": meals, "nap": nap, "teacher_note": note
+                    })
+                    _mm_persist_db(db)
+                    st.success("Saved!")
+                    st.rerun()
 # === MISS_MAMY_DAILY_DIARY_CARD_END ===
 
 # === MISS_MAMY_STARS_HELPER_START ===
