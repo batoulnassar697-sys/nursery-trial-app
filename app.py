@@ -1257,6 +1257,14 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
             ))
         else:
             st.subheader(_bi(f"📋 التقرير اليومي — {children[sel_cid].get('name', sel_cid)} ({rdate})", f"📋 Daily Report — {children[sel_cid].get('name', sel_cid)} ({rdate})"))
+            # === MISS_MAMY_PARENTS_HOOK ===
+            _mm_cid = sel_cid
+            _mm_cname = children[sel_cid].get("name", sel_cid)
+            if "Render_journey_and_play_strip" in globals():
+                Render_journey_and_play_strip(_mm_cid, _mm_cname)
+            if "Render_daily_diary_card" in globals():
+                Render_daily_diary_card(_mm_cid, _mm_cname)
+
             st.markdown(str(rep_text).replace("\n", "  \n"))
 
         if isinstance(media_info, dict):
