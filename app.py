@@ -834,6 +834,27 @@ def _mm_current_child_pair():
     return cid, str(cname)
 
 
+# === MISS_MAMY_RESOLVE_CHILD_FALLBACK ===
+if "_mm_resolve_child" not in globals():
+    def _mm_resolve_child(cid=None, child_name="Child"):
+        db = st.session_state.get("db", {})
+        children = db.get("children", {}) if isinstance(db, dict) else {}
+        resolved_cid = str(
+            cid
+            or st.session_state.get("mm_selected_child_id")
+            or st.session_state.get("active_child_id")
+            or (next(iter(children.keys())) if isinstance(children, dict) and children else "child_1")
+        )
+        info = children.get(resolved_cid, {}) if isinstance(children, dict) else {}
+        resolved_name = str(
+            child_name
+            or info.get("name")
+            or st.session_state.get("mm_selected_child_name")
+            or "Child"
+        )
+        return resolved_cid, resolved_name
+
+
 def Render_daily_diary_export(cid, child_name="Child"):
     cid, child_name = _mm_resolve_child(cid, child_name)
     db = st.session_state.get("db", {})
