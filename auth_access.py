@@ -163,11 +163,11 @@ def require_login(config: dict) -> str | None:
     dir_attr = "rtl" if is_ar else "ltr"
     align_css = "right" if is_ar else "left"
     brand_name = "أكاديمية ميس مامي البريطانية" if is_ar else "Miss Mamy British Academy"
-    hero_title = "تقديم طفل جديد بالحضانة" if is_ar else "Nursery Child Application"
+    hero_title = "بوابة أولياء الأمور والإدارة والتقديم" if is_ar else "Parent Portal, Staff Login & Admissions"
     hero_sub = (
-        "التقديم متاح للطلبات الجديدة. بوابة الإدارة والمعلمين وأولياء الأمور تتطلب تسجيل الدخول."
+        "تسجيل الدخول مخصص لأولياء الأمور والمعلمين والإدارة، والتقديم متاح للطلبات الجديدة."
         if is_ar
-        else "Public registration is open for new child applications. Staff and parent portals require sign-in."
+        else "Sign-in is for parents, teachers, and administration; public registration is open for new children."
     )
 
     st.markdown(
@@ -178,7 +178,7 @@ def require_login(config: dict) -> str | None:
                 color: #ffffff !important;
                 border-radius: 22px;
                 padding: 1.3rem 1.55rem;
-                margin: 0.35rem 0 1.1rem 0;
+                margin: 0.35rem 0 1.15rem 0;
                 box-shadow: 0 14px 30px rgba(23, 63, 99, 0.18);
                 border: 1px solid rgba(255, 255, 255, 0.18);
                 direction: {dir_attr};
@@ -187,6 +187,28 @@ def require_login(config: dict) -> str | None:
             .mm-auth-hero h1, .mm-auth-hero p, .mm-auth-hero div {{
                 color: #ffffff !important;
                 margin: 0;
+            }}
+            .mm-section-card {{
+                background: linear-gradient(135deg, rgba(29, 79, 124, 0.06) 0%, rgba(201, 86, 139, 0.06) 100%);
+                border: 1px solid #dce6f0;
+                border-right: 5px solid #1d4f7c;
+                border-radius: 18px;
+                padding: 1rem 1.25rem;
+                margin: 0.85rem 0 0.65rem 0;
+                direction: {dir_attr};
+                text-align: {align_css};
+            }}
+            .mm-section-card.admissions {{
+                border-right-color: #c9568b;
+            }}
+            .mm-section-card h3, .mm-section-card p {{
+                margin: 0;
+                color: #173f63;
+            }}
+            .mm-section-card p {{
+                margin-top: 0.3rem;
+                font-size: 0.92rem;
+                color: #374151;
             }}
             [data-testid="stForm"] {{
                 background: rgba(255, 255, 255, 0.96) !important;
@@ -211,11 +233,6 @@ def require_login(config: dict) -> str | None:
                 padding: 0.58rem 1.25rem !important;
                 box-shadow: 0 8px 18px rgba(29, 79, 124, 0.18) !important;
             }}
-            .mm-auth-section {{
-                direction: {dir_attr};
-                text-align: {align_css};
-                margin-top: 0.5rem;
-            }}
         </style>
         <div class="mm-auth-hero">
             <div style="font-size: 0.85rem; font-weight: 700; opacity: 0.94; margin-bottom: 0.3rem;">🏫 {brand_name}</div>
@@ -226,6 +243,42 @@ def require_login(config: dict) -> str | None:
         unsafe_allow_html=True,
     )
 
+    # 1) بوابة أولياء الأمور -> تحتها تسجيل الدخول بنفس الشكل
+    portal_title = "👨‍👩‍👧 بوابة أولياء الأمور والإدارة" if is_ar else "👨‍👩‍👧 Parents & Staff Portal"
+    portal_desc = (
+        "سجّل دخولك لمتابعة التقارير اليومية، النجوم، والصور حسب صلاحيات حسابك."
+        if is_ar
+        else "Sign in to view daily reports, stars, and classroom media for your account."
+    )
+    st.markdown(
+        f'<div class="mm-section-card"><h3>{portal_title}</h3><p>{portal_desc}</p></div>',
+        unsafe_allow_html=True,
+    )
+    with st.form("login_form"):
+        u = st.text_input(_auth_bi("اسم المستخدم", "Username"))
+        p = st.text_input(_auth_bi("كلمة المرور", "Password"), type="password")
+        ok_btn = st.form_submit_button("تسجيل الدخول" if is_ar else "Login")
+    if ok_btn:
+        ok, err = _verify_credentials(config, u, p)
+        if ok:
+            st.session_state["auth_user"] = _resolve_login_key(config, u)
+            st.rerun()
+        else:
+            st.error(err)
+
+    st.divider()
+
+    # 2) تعريف ميس مامي -> تحته التقديم بنفس الشكل
+    about_title = "🏫 عن أكاديمية ميس مامي البريطانية" if is_ar else "🏫 About Miss Mamy British Academy"
+    about_desc = (
+        "بيئة تعليمية بريطانية آمنة تهتم بالرعاية اليومية والأنشطة التفاعلية. قدّم بيانات طفلك وسنتواصل معك قريبًا."
+        if is_ar
+        else "A safe British early-years environment focused on daily care and interactive learning. Submit your child's details below."
+    )
+    st.markdown(
+        f'<div class="mm-section-card admissions"><h3>{about_title}</h3><p>{about_desc}</p></div>',
+        unsafe_allow_html=True,
+    )
     with st.form("child_apply_form"):
         child_name = st.text_input("الاسم الكامل للطفل" if is_ar else "Child Full Name")
         age = st.text_input("عمر الطفل" if is_ar else "Child Age")
@@ -252,20 +305,6 @@ def require_login(config: dict) -> str | None:
                 "status": "Pending Contact (Working Days 9 AM - 4 PM)",
             })
             st.success(_auth_bi("تم استلام الطلب بنجاح! ستتواصل معك الحضانة قريباً.", "Application received! The nursery will contact you soon."))
-
-    st.divider()
-    st.markdown(f'<div class="mm-auth-section"><h3>{_auth_bi("تسجيل دخول الإدارة / المعلمين / أولياء الأمور", "Staff / Parent Login")}</h3></div>', unsafe_allow_html=True)
-    with st.form("login_form"):
-        u = st.text_input(_auth_bi("اسم المستخدم", "Username"))
-        p = st.text_input(_auth_bi("كلمة المرور", "Password"), type="password")
-        ok_btn = st.form_submit_button("تسجيل الدخول" if is_ar else "Login")
-    if ok_btn:
-        ok, err = _verify_credentials(config, u, p)
-        if ok:
-            st.session_state["auth_user"] = _resolve_login_key(config, u)
-            st.rerun()
-        else:
-            st.error(err)
 
     return None
 
