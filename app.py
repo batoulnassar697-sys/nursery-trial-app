@@ -25,7 +25,7 @@ def _bi(ar_text: str, en_text: str) -> str:
 def _is_ar_now() -> bool:
     return st.session_state.get("ui_lang", "العربية") == "العربية"
 
-st.set_page_config(page_title="الحضانة | Nursery App", layout="wide")
+st.set_page_config(page_title="Miss Mamy British Academy | Nursery App", page_icon="🏫", layout="wide")
 
 # === MISS_MAMY_OUTER_THEME_START ===
 def _mm_apply_outer_theme():
@@ -153,6 +153,64 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+# === MISS_MAMY_OUTER_SKIN_START ===
+st.markdown(
+    """
+    <style>
+        .stApp {
+            background: radial-gradient(circle at top right, #fff4f8 0%, #f4f8fc 45%, #eef4fa 100%);
+            color: #111827;
+        }
+        .block-container {
+            max-width: 1220px;
+            padding-top: 1.3rem;
+            padding-bottom: 3rem;
+        }
+        [data-testid="stSidebar"] {
+            background: rgba(255, 255, 255, 0.94);
+            border-right: 1px solid #dce6f0;
+        }
+        [data-testid="stForm"],
+        [data-testid="stExpander"],
+        div[data-testid="stVerticalBlockBorderWrapper"] {
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 18px;
+            border: 1px solid #e2eaf2;
+            box-shadow: 0 10px 26px rgba(29, 79, 124, 0.06);
+        }
+        .stButton > button[kind="primary"] {
+            background: linear-gradient(135deg, #1d4f7c 0%, #2b6cb0 65%, #d95f98 160%);
+            color: #ffffff !important;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            padding: 0.55rem 1.1rem;
+            box-shadow: 0 8px 18px rgba(29, 79, 124, 0.18);
+        }
+        .stButton > button {
+            border-radius: 12px;
+            border: 1px solid #d5e0ec;
+            font-weight: 600;
+        }
+        .mm-outer-hero {
+            background: linear-gradient(125deg, #173f63 0%, #1d4f7c 55%, #c9568b 145%);
+            color: #ffffff;
+            border-radius: 22px;
+            padding: 1.35rem 1.65rem;
+            margin: 0.35rem 0 1.15rem 0;
+            box-shadow: 0 14px 30px rgba(23, 63, 99, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .mm-outer-hero h1, .mm-outer-hero p, .mm-outer-hero span {
+            color: #ffffff !important;
+            margin: 0;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+# === MISS_MAMY_OUTER_SKIN_END ===
 
 # === Miss Mamy British Academy Branding ===
 import base64 as _mm_b64
