@@ -1104,7 +1104,7 @@ def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=
 
     with st.container(border=True):
         if show_card and "Render_daily_diary_card" in globals():
-            Render_daily_diary_card(cid, child_name, rdate=rdate, rep_text=rep_text)
+            Render_daily_diary_card(cid, child_name, rdate=rdate, rep_text=rep_text, read_only=(str(globals().get('_role', 'parent')).strip().lower() == 'parent'))
 
         st.markdown(
             f"""
@@ -1146,7 +1146,7 @@ def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=
 # === MISS_MAMY_UNIFIED_DAILY_REPORT_END ===
 
 
-def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None):
+def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None, read_only=False):
     db = st.session_state.get("db", {})
     reports = db.get("reports", {})
     raw_rep = reports.get(cid, {}) if isinstance(reports, dict) else {}
@@ -1242,13 +1242,17 @@ def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None):
         st.info(f"💬 Teacher's Note: {default_note}")
 
         _si = st.session_state.get("session_info") or globals().get("session_info") or {}
+        _auth_u = st.session_state.get("auth_user")
+        _auth_role = _auth_u.get("role") if isinstance(_auth_u, dict) else ""
         _role_now = str(
             st.session_state.get("auth_role")
+            or _auth_role
             or (_si.get("role") if isinstance(_si, dict) else "")
             or globals().get("_role")
-            or "parent"
+            or ("parent" if read_only else "")
         ).strip().lower()
-        if _role_now == "parent":
+        _is_parent_view = bool(read_only) or (_role_now in ("", "parent", "user"))
+        if _is_parent_view and _role_now not in ("owner", "admin", "teacher", "assistant"):
             st.markdown(
                 '<div style="background:linear-gradient(135deg,#e6f2fc 0%,#d4e8f8 100%);border:1.5px solid #8fb8de;border-radius:14px;padding:9px 14px;color:#102e4a;font-weight:700;font-size:13px;margin-top:6px;">🔒 Read-only view for parents • عرض للقراءة فقط لولي الأمر</div>',
                 unsafe_allow_html=True,
