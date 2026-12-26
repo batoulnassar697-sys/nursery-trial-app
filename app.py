@@ -589,13 +589,6 @@ def Init_state():
     st.session_state.db.setdefault("media", {})
     if "child_reports" not in st.session_state:
         st.session_state.child_reports = {}
-    if "db" not in st.session_state:
-        st.session_state.db = Load_db()
-    st.session_state.db.setdefault("children", {})
-    st.session_state.db.setdefault("reports", {})
-    st.session_state.db.setdefault("media", {})
-    if "child_reports" not in st.session_state:
-        st.session_state.child_reports = {}
 
 def Get_child_bundle(cid):
     if cid not in st.session_state.child_reports:
