@@ -990,7 +990,76 @@ def Init_state():
 
 # === MISS_MAMY_DAILY_DIARY_CARD_START ===
 # === MISS_MAMY_UNIFIED_DAILY_REPORT_START ===
+def _mm_extract_report_sections(cid, rdate=None, rep_text=None):
+    import re
+    db = st.session_state.get("db", {}) if isinstance(st.session_state.get("db"), dict) else {}
+    reports = db.get("reports", {}) if isinstance(db.get("reports"), dict) else {}
+    raw_rep = reports.get(cid, {})
+    if isinstance(raw_rep, dict) and rdate and rdate in raw_rep and isinstance(raw_rep[rdate], dict):
+        rep = raw_rep[rdate]
+    elif isinstance(raw_rep, tuple):
+        rep = raw_rep[0] if (raw_rep and isinstance(raw_rep[0], dict)) else {}
+    elif isinstance(raw_rep, dict):
+        rep = raw_rep
+    else:
+        rep = {}
+
+    raw_bundle = st.session_state.get("child_reports", {}).get(cid, {}) if isinstance(st.session_state.get("child_reports", {}), dict) else {}
+    if isinstance(raw_bundle, tuple):
+        bundle = raw_bundle[0] if (raw_bundle and isinstance(raw_bundle[0], dict)) else {}
+    elif isinstance(raw_bundle, dict):
+        bundle = raw_bundle
+    else:
+        bundle = {}
+
+    merged = {}
+    for src_d in (bundle, rep):
+        if isinstance(src_d, dict):
+            merged.update(src_d)
+
+    txt = str(rep_text or merged.get("report_text") or merged.get("text") or "")
+
+    def _find_line(patterns):
+        for pat in patterns:
+            m = re.search(pat, txt, flags=re.I | re.M)
+            if m:
+                return m.group(1).strip()
+        return ""
+
+    meals_detail = {}
+    for meal in ("Breakfast", "Lunch", "Snack"):
+        m_dict = merged.get("meals_detail") or merged.get("meals") or {}
+        entry = m_dict.get(meal) if isinstance(m_dict, dict) else None
+        if isinstance(entry, dict):
+            ate = entry.get("ate") or entry.get("eaten") or entry.get("items") or "-"
+            not_ate = entry.get("not_ate") or entry.get("left") or entry.get("skipped") or "-"
+            source = entry.get("source") or entry.get("from") or "Lunchbox / Nursery"
+        else:
+            line = _find_line([rf"{meal}\s*[:\-]\s*(.+)"])
+            src_line = line or str(entry or "")
+            source = "Lunchbox" if "lunchbox" in src_line.lower() else ("Nursery" if "nursery" in src_line.lower() else "Lunchbox / Nursery")
+            ate = src_line or "-"
+            not_ate = _find_line([rf"(?:did not eat|left|skipped|مكلش|لم يأكل)[^\n]*{meal}[^\n:]*[:\-]?\s*(.+)"]) or "-"
+        meals_detail[meal] = {"ate": ate, "not_ate": not_ate, "source": source}
+
+    studies = (
+        merged.get("studies")
+        or merged.get("study")
+        or merged.get("lessons")
+        or _find_line([r"(?:studies|study|lessons|الدراسة|الواجبات)\s*[:\-]\s*(.+)"])
+        or "-"
+    )
+    toilet = (
+        merged.get("toilet")
+        or merged.get("potty")
+        or merged.get("diaper")
+        or _find_line([r"(?:toilet|potty|diaper|التويلت|الحمام)\s*[:\-]\s*(.+)"])
+        or "-"
+    )
+    return meals_detail, str(studies), str(toilet)
+
 def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=None, show_card=True):
+    import html as _html
     title_ar = f"📋 التقرير اليومي — {child_name} ({rdate})"
     title_en = f"📋 Daily Report — {child_name} ({rdate})"
     st.subheader(_bi(title_ar, title_en) if "_bi" in globals() else title_en)
@@ -1006,32 +1075,68 @@ def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=
             border-radius: 24px !important;
             box-shadow: 0 14px 32px rgba(23, 63, 99, 0.12) !important;
           }
-          .mm-daily-report-anchor + div[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stVerticalBlockBorderWrapper"] {
-            background: linear-gradient(180deg, #f3f9fe 0%, #e4eff9 100%) !important;
-            border: 1.5px solid #a9cae8 !important;
-            border-radius: 18px !important;
-            box-shadow: 0 8px 20px rgba(29, 79, 124, 0.08) !important;
+          .mm-report-sections-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin: 10px 0 6px;
           }
-          .mm-daily-report-body {
-            background: rgba(255, 255, 255, 0.52);
-            border: 1px solid rgba(29, 79, 124, 0.16);
-            border-radius: 16px;
-            padding: 12px 16px;
-            margin: 8px 0 12px;
+          .mm-section-box {
+            border-radius: 18px;
+            padding: 13px 15px;
             color: #102e4a;
+            box-shadow: 0 8px 20px rgba(23, 63, 99, 0.09);
           }
+          .mm-box-breakfast { background: linear-gradient(145deg, #fff5e6 0%, #ffe0b8 100%); border: 1.5px solid #f59e0b; }
+          .mm-box-lunch     { background: linear-gradient(145deg, #e6f3ff 0%, #c9e3fc 100%); border: 1.5px solid #2b8ac6; }
+          .mm-box-snack     { background: linear-gradient(145deg, #fdebf5 0%, #f8d0e7 100%); border: 1.5px solid #d95d9b; }
+          .mm-box-studies   { background: linear-gradient(145deg, #eaf7f0 0%, #cdeed9 100%); border: 1.5px solid #2f9e6e; }
+          .mm-box-toilet    { background: linear-gradient(145deg, #efeaff 0%, #dbd2fc 100%); border: 1.5px solid #6d5dfc; }
+          .mm-box-title     { font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+          .mm-box-line      { font-size: 13px; font-weight: 600; line-height: 1.45; margin-top: 3px; }
         </style>
         <div class="mm-daily-report-anchor"></div>
         """,
         unsafe_allow_html=True,
     )
 
+    meals_detail, studies, toilet = _mm_extract_report_sections(cid, rdate=rdate, rep_text=rep_text)
+
     with st.container(border=True):
         if show_card and "Render_daily_diary_card" in globals():
-            Render_daily_diary_card(cid, child_name)
-        if rep_text:
-            body_html = str(rep_text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
-            st.markdown(f"<div class=\"mm-daily-report-body\">{body_html}</div>", unsafe_allow_html=True)
+            Render_daily_diary_card(cid, child_name, rdate=rdate, rep_text=rep_text)
+
+        st.markdown(
+            f"""
+            <div class="mm-report-sections-grid">
+              <div class="mm-section-box mm-box-breakfast">
+                <div class="mm-box-title">🌅 Breakfast ({_html.escape(meals_detail["Breakfast"]["source"])})</div>
+                <div class="mm-box-line">✅ Ate: {_html.escape(meals_detail["Breakfast"]["ate"])}</div>
+                <div class="mm-box-line">⏳ Did not eat: {_html.escape(meals_detail["Breakfast"]["not_ate"])}</div>
+              </div>
+              <div class="mm-section-box mm-box-lunch">
+                <div class="mm-box-title">☀️ Lunch ({_html.escape(meals_detail["Lunch"]["source"])})</div>
+                <div class="mm-box-line">✅ Ate: {_html.escape(meals_detail["Lunch"]["ate"])}</div>
+                <div class="mm-box-line">⏳ Did not eat: {_html.escape(meals_detail["Lunch"]["not_ate"])}</div>
+              </div>
+              <div class="mm-section-box mm-box-snack">
+                <div class="mm-box-title">🍎 Snack ({_html.escape(meals_detail["Snack"]["source"])})</div>
+                <div class="mm-box-line">✅ Ate: {_html.escape(meals_detail["Snack"]["ate"])}</div>
+                <div class="mm-box-line">⏳ Did not eat: {_html.escape(meals_detail["Snack"]["not_ate"])}</div>
+              </div>
+              <div class="mm-section-box mm-box-studies">
+                <div class="mm-box-title">📚 Studies</div>
+                <div class="mm-box-line">{_html.escape(studies)}</div>
+              </div>
+              <div class="mm-section-box mm-box-toilet">
+                <div class="mm-box-title">🚽 Toilet</div>
+                <div class="mm-box-line">{_html.escape(toilet)}</div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
         if isinstance(media_info, dict):
             for p_img in _media_urls(media_info.get("bump_photos", [])):
                 _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
