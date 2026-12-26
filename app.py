@@ -1500,16 +1500,16 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
         if "Render_daily_diary_export" in globals():
             Render_daily_diary_export(*_mm_current_child_pair())
         if "Render_kid_avatar_and_hero" in globals():
-            Render_kid_avatar_and_hero(_mm_cid, _mm_cname)
+            Render_kid_avatar_and_hero(*_mm_current_child_pair())
         if "Render_active_nav_mini_game" in globals():
-            Render_active_nav_mini_game(_mm_cid, _mm_cname)
+            Render_active_nav_mini_game(*_mm_current_child_pair())
 
             _mm_cid = sel_cid
             _mm_cname = children[sel_cid].get("name", sel_cid)
             if "Render_journey_and_play_strip" in globals():
-                Render_journey_and_play_strip(_mm_cid, _mm_cname)
+                Render_journey_and_play_strip(*_mm_current_child_pair())
             if "Render_daily_diary_card" in globals():
-                Render_daily_diary_card(_mm_cid, _mm_cname)
+                Render_daily_diary_card(*_mm_current_child_pair())
 
             st.markdown(str(rep_text).replace("\n", "  \n"))
 
