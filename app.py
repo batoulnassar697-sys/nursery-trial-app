@@ -664,6 +664,60 @@ def Render_daily_diary_card(cid, child_name="Child"):
                 st.rerun()
 # === MISS_MAMY_DAILY_DIARY_CARD_END ===
 
+# === MISS_MAMY_STARS_HELPER_START ===
+def _mm_apply_nav_param():
+    nav = st.query_params.get("mm_nav")
+    if not nav:
+        return
+    nav = str(nav).strip().lower()
+    st.session_state["mm_active_nav"] = nav
+    page_map = {
+        "home": "👨‍👩‍👧 Parents Page",
+        "diary": "👨‍👩‍👧 Parents Page",
+        "photos": "👨‍👩‍👧 Parents Page",
+        "games": "👨‍👩‍👧 Parents Page",
+        "chat": "👩‍🏫 Teachers Page",
+    }
+    target_page = page_map.get(nav)
+    if target_page and "Page" in st.session_state:
+        st.session_state["Page"] = target_page
+
+def Render_teacher_star_controls(cid, child_name="Child"):
+    cid, child_name = _mm_resolve_child(cid, child_name)
+    db = st.session_state.setdefault("db", {})
+    reports = db.setdefault("reports", {})
+    rep = reports.setdefault(cid, {})
+    cur_stars = int(rep.get("stars", 24) or 24)
+
+    with st.container(border=True):
+        c_info, c_b1, c_b2, c_b3 = st.columns([3, 1, 1, 1])
+        c_info.markdown(f"⭐ **Star Bank — {child_name}:** `{cur_stars}`")
+        if c_b1.button("+1 ⭐", key=f"mm_add1_{cid}", use_container_width=True):
+            rep["stars"] = cur_stars + 1
+            if "Save_db" in globals() and callable(globals()["Save_db"]):
+                try:
+                    Save_db(db)
+                except Exception:
+                    pass
+            st.rerun()
+        if c_b2.button("+5 ⭐", key=f"mm_add5_{cid}", use_container_width=True):
+            rep["stars"] = cur_stars + 5
+            if "Save_db" in globals() and callable(globals()["Save_db"]):
+                try:
+                    Save_db(db)
+                except Exception:
+                    pass
+            st.rerun()
+        if c_b3.button("-1", key=f"mm_sub1_{cid}", use_container_width=True):
+            rep["stars"] = max(0, cur_stars - 1)
+            if "Save_db" in globals() and callable(globals()["Save_db"]):
+                try:
+                    Save_db(db)
+                except Exception:
+                    pass
+            st.rerun()
+# === MISS_MAMY_STARS_HELPER_END ===
+
 def Get_child_bundle(cid):
     if cid not in st.session_state.child_reports:
         al, bl, cl, ml, mhl = Activitylog(), Bookletlog(), Circletimelog(), Meallog(), Monthlyhighlightslog()
@@ -773,11 +827,11 @@ div[data-testid="stVerticalBlockBorderWrapper"],
 }
 </style>
 <div class="mm-mobile-nav">
-  <span>🏠 Home</span>
-  <span>🎮 Games</span>
-  <span>🖼️ Photos</span>
-  <span>💬 Chat</span>
-  <span>⭐ Diary</span>
+  <a href="?mm_nav=home" target="_self">🏠 Home</a>
+  <a href="?mm_nav=games" target="_self">🎮 Games</a>
+  <a href="?mm_nav=photos" target="_self">🖼️ Photos</a>
+  <a href="?mm_nav=chat" target="_self">💬 Chat</a>
+  <a href="?mm_nav=diary" target="_self">⭐ Diary</a>
 </div>
 <!-- MISS_MAMY_KIDS_THEME_END -->
 """, unsafe_allow_html=True)
