@@ -600,6 +600,84 @@ def Get_child_bundle(cid):
     return st.session_state.child_reports[cid]
 
 Init_state()
+
+st.markdown("""
+<!-- MISS_MAMY_KIDS_THEME_START -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=Fredoka:wght@500;600;700&display=swap');
+
+:root {
+  --mm-blue-primary: #2B8AC6;
+  --mm-blue-dark: #1D4F7C;
+  --mm-blue-sky: #E1F1FC;
+  --mm-blue-light: #F0F7FD;
+  --mm-pink: #EA5B9B;
+  --mm-green: #7CB342;
+  --mm-orange: #F58220;
+  --mm-cream: #FFF9F2;
+}
+
+.stApp {
+  background:
+    radial-gradient(circle at 10% 12%, rgba(43, 138, 198, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 85% 15%, rgba(234, 91, 155, 0.08) 0%, transparent 35%),
+    linear-gradient(180deg, #EBF5FC 0%, #F5FAFE 35%, #FFFDF9 100%) !important;
+  font-family: 'Fredoka', 'Cairo', sans-serif !important;
+}
+
+[data-testid="stSidebar"] {
+  background: linear-gradient(180deg, #DCEEFA 0%, #F2F8FD 50%, #FFF5F8 100%) !important;
+  border-right: 3px solid rgba(43, 138, 198, 0.25) !important;
+  box-shadow: 4px 0 18px rgba(29, 79, 124, 0.08) !important;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--mm-blue-dark) !important;
+  font-family: 'Fredoka', 'Cairo', sans-serif !important;
+  font-weight: 700 !important;
+}
+
+div[data-testid="stVerticalBlockBorderWrapper"],
+.stAlert,
+[data-testid="stExpander"] {
+  background: #FFFFFF !important;
+  border-radius: 22px !important;
+  border: 2px solid rgba(43, 138, 198, 0.2) !important;
+  box-shadow: 0 10px 24px rgba(29, 79, 124, 0.06) !important;
+}
+
+.stButton > button,
+.stDownloadButton > button {
+  background: linear-gradient(135deg, #2B8AC6 0%, #1D4F7C 100%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  font-family: 'Fredoka', 'Cairo', sans-serif !important;
+  padding: 0.6rem 1.6rem !important;
+  box-shadow: 0 6px 14px rgba(43, 138, 198, 0.3) !important;
+}
+
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+  background: linear-gradient(135deg, #329FE4 0%, #25659C 100%) !important;
+}
+
+[data-testid="stImage"] img {
+  border-radius: 20px !important;
+  border: 3px solid #FFFFFF !important;
+  box-shadow: 0 8px 22px rgba(43, 138, 198, 0.12) !important;
+}
+
+[data-testid="stVideo"] video {
+  border-radius: 20px !important;
+  border: 3px solid #E1F1FC !important;
+  box-shadow: 0 8px 22px rgba(43, 138, 198, 0.12) !important;
+}
+</style>
+<!-- MISS_MAMY_KIDS_THEME_END -->
+""", unsafe_allow_html=True)
+
 _role_pages = {
     "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "🆕 New Children Requests"],
     "teacher": ["👩‍🏫 Teachers Page"],
