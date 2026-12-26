@@ -760,6 +760,112 @@ _cfg = load_access_config()
 if not st.session_state.get("auth_user"):
     st.caption("BUILD: c7715a4")
 
+
+# === WELCOME SPLASH (BEAR WAVING HELLO) ===
+if "mm_splash_seen" not in st.session_state:
+    st.session_state["mm_splash_seen"] = False
+
+if not st.session_state.get("auth_user") and not st.session_state["mm_splash_seen"]:
+    import streamlit.components.v1 as components
+    components.html(
+        """
+        <style>
+            .mm-splash-wrap {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-height: 360px;
+                border-radius: 26px;
+                background: linear-gradient(145deg, #173f63 0%, #1d4f7c 58%, #2b6cb0 100%);
+                color: #eef6fd;
+                font-family: system-ui, -apple-system, sans-serif;
+                box-shadow: 0 20px 46px rgba(23, 63, 99, 0.24);
+                position: relative;
+                overflow: hidden;
+                animation: mmFadeIn 0.45s ease-out;
+            }
+            .mm-bubble {
+                background: #dfeefb;
+                color: #102e4a;
+                font-weight: 800;
+                font-size: 1.15rem;
+                padding: 0.45rem 1.15rem;
+                border-radius: 999px;
+                margin-bottom: 0.65rem;
+                box-shadow: 0 8px 20px rgba(0,0,0,0.14);
+                animation: mmPop 1.4s ease-in-out infinite;
+            }
+            .mm-wave-arm {
+                transform-origin: 148px 118px;
+                animation: mmWave 1.15s ease-in-out infinite;
+            }
+            .mm-bear-body {
+                animation: mmBob 2.2s ease-in-out infinite;
+            }
+            @keyframes mmWave {
+                0%, 100% { transform: rotate(0deg); }
+                25% { transform: rotate(-28deg); }
+                50% { transform: rotate(14deg); }
+                75% { transform: rotate(-24deg); }
+            }
+            @keyframes mmBob {
+                0%, 100% { transform: translateY(0px); }
+                50% { transform: translateY(-6px); }
+            }
+            @keyframes mmPop {
+                0%, 100% { transform: scale(1); }
+                50% { transform: scale(1.06); }
+            }
+            @keyframes mmFadeIn {
+                from { opacity: 0; transform: translateY(10px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+        </style>
+        <div class="mm-splash-wrap">
+            <div class="mm-bubble">👋 Hello! Welcome</div>
+            <svg width="210" height="195" viewBox="0 0 210 195" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <g class="mm-bear-body">
+                    <!-- Ears -->
+                    <circle cx="64" cy="54" r="22" fill="#8d6243"/>
+                    <circle cx="64" cy="54" r="11" fill="#d8e9f8"/>
+                    <circle cx="146" cy="54" r="22" fill="#8d6243"/>
+                    <circle cx="146" cy="54" r="11" fill="#d8e9f8"/>
+                    <!-- Torso -->
+                    <ellipse cx="105" cy="146" rx="44" ry="38" fill="#9a6b4a"/>
+                    <ellipse cx="105" cy="149" rx="26" ry="23" fill="#dfeefb"/>
+                    <!-- Left Arm -->
+                    <ellipse cx="59" cy="134" rx="15" ry="26" transform="rotate(22 59 134)" fill="#8d6243"/>
+                    <!-- Waving Right Arm -->
+                    <g class="mm-wave-arm">
+                        <ellipse cx="158" cy="108" rx="15" ry="28" transform="rotate(-25 158 108)" fill="#8d6243"/>
+                        <circle cx="168" cy="84" r="13" fill="#9a6b4a"/>
+                    </g>
+                    <!-- Head -->
+                    <circle cx="105" cy="88" r="44" fill="#9a6b4a"/>
+                    <!-- Muzzle -->
+                    <ellipse cx="105" cy="101" rx="20" ry="14" fill="#dfeefb"/>
+                    <ellipse cx="105" cy="96" rx="7" ry="5" fill="#173f63"/>
+                    <!-- Eyes & Smile -->
+                    <circle cx="88" cy="81" r="5.5" fill="#102e4a"/>
+                    <circle cx="122" cy="81" r="5.5" fill="#102e4a"/>
+                    <circle cx="90" cy="79" r="2" fill="#ffffff"/>
+                    <circle cx="124" cy="79" r="2" fill="#ffffff"/>
+                    <path d="M96 107 Q105 115 114 107" stroke="#173f63" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+                </g>
+            </svg>
+            <div style="margin-top:0.35rem;font-size:0.95rem;opacity:0.92;font-weight:600;">
+                Miss Mamy British Academy
+            </div>
+        </div>
+        """,
+        height=395,
+    )
+    if st.button("Enter Portal →", type="primary", use_container_width=True):
+        st.session_state["mm_splash_seen"] = True
+        st.rerun()
+    st.stop()
+
 _u = require_login(_cfg)
 if not _u:
     with st.sidebar:
