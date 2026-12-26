@@ -992,11 +992,43 @@ def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=
     title_en = f"📋 Daily Report — {child_name} ({rdate})"
     st.subheader(_bi(title_ar, title_en) if "_bi" in globals() else title_en)
 
+    st.markdown(
+        """
+        <style>
+          .mm-daily-report-anchor { display: none; }
+          .mm-daily-report-anchor + div[data-testid="stVerticalBlockBorderWrapper"],
+          .mm-daily-report-anchor + div[data-testid="stVerticalBlockBorderWrapper"] > div {
+            background: linear-gradient(160deg, #e7f2fc 0%, #d6e8f8 55%, #dfeefb 100%) !important;
+            border: 2px solid #8fb8de !important;
+            border-radius: 24px !important;
+            box-shadow: 0 14px 32px rgba(23, 63, 99, 0.12) !important;
+          }
+          .mm-daily-report-anchor + div[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stVerticalBlockBorderWrapper"] {
+            background: linear-gradient(180deg, #f3f9fe 0%, #e4eff9 100%) !important;
+            border: 1.5px solid #a9cae8 !important;
+            border-radius: 18px !important;
+            box-shadow: 0 8px 20px rgba(29, 79, 124, 0.08) !important;
+          }
+          .mm-daily-report-body {
+            background: rgba(255, 255, 255, 0.52);
+            border: 1px solid rgba(29, 79, 124, 0.16);
+            border-radius: 16px;
+            padding: 12px 16px;
+            margin: 8px 0 12px;
+            color: #102e4a;
+          }
+        </style>
+        <div class="mm-daily-report-anchor"></div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     with st.container(border=True):
         if show_card and "Render_daily_diary_card" in globals():
             Render_daily_diary_card(cid, child_name)
         if rep_text:
-            st.markdown(str(rep_text).replace("\n", "  \n"))
+            body_html = str(rep_text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
+            st.markdown(f"<div class=\"mm-daily-report-body\">{body_html}</div>", unsafe_allow_html=True)
         if isinstance(media_info, dict):
             for p_img in _media_urls(media_info.get("bump_photos", [])):
                 _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
