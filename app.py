@@ -693,6 +693,18 @@ st.markdown(
             padding: 1.25rem 1.35rem !important;
             box-shadow: 0 10px 26px rgba(23, 63, 99, 0.08) !important;
         }
+
+        /* Blue-tinted inputs & boxes inside forms */
+        .stApp .main [data-testid="stForm"] input,
+        .stApp .main [data-testid="stForm"] textarea,
+        .stApp .main [data-testid="stForm"] [data-baseweb="input"] > div,
+        .stApp .main [data-testid="stForm"] [data-baseweb="select"] > div {
+            background: #eef6fd !important;
+            color: #12324f !important;
+            border-color: #9ec3e3 !important;
+            border-radius: 12px !important;
+        }
+
         .stApp .main [data-testid="stForm"] button[type="submit"],
         .stApp .main .stButton > button {
             background: linear-gradient(135deg, #173f63 0%, #1d4f7c 65%, #2563eb 100%) !important;
