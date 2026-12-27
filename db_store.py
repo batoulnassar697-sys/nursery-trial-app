@@ -38,7 +38,11 @@ def Save_uploads(files, prefix):
             import time, hashlib
             _h = hashlib.sha256(data).hexdigest()[:8]
             obj_name = f"{clean_prefix}_{int(time.time())}_{idx}_{_h}_{safe_name}"
-            data = bytes(f.getbuffer() if hasattr(f, "getbuffer") else f.getvalue())
+            data = None
+            _raw_buf = f.getbuffer() if hasattr(f, "getbuffer") else f.getvalue()
+            data = bytes(_raw_buf)
+            if not data:
+                continue
             content_type = _ctrl.sub("", str(getattr(f, "type", None) or "application/octet-stream")).strip() or "application/octet-stream"
 
             if clean_sb_url and clean_sb_key and clean_sb_bucket:
@@ -67,6 +71,8 @@ def Save_uploads(files, prefix):
                     st.warning(f"Supabase upload error for {raw_name}: {ue}")
 
             target = MEDIA_DIR / obj_name
+            if data is None:
+                continue
             target.write_bytes(data)
             ext = Path(safe_name).suffix.lower()
             mime_map = {
