@@ -2017,9 +2017,20 @@ elif Page == "👩‍🏫 Teachers Page":
             _prev_m = _latest_db.get("media", {}).get(sel_cid, {}).get(rdate, {})
             _base_m = {"booklet_photos": saved_book_imgs, "activity_videos": saved_act_vids, "booklet_videos": saved_book_vids, "extra_photos": saved_extra_imgs, "bump_photos": saved_bump_imgs}
             _subj_u = {k: (st.session_state.get(f"subj_imgs_{k}_{sel_cid}_{rdate}", []), st.session_state.get(f"subj_vids_{k}_{sel_cid}_{rdate}", [])) for k, _, _ in SUBJECT_MEDIA_SPECS}
-            _latest_db.setdefault("media", {}).setdefault(sel_cid, {})[rdate] = merge_subject_media(_prev_m, _base_m, _subj_u, Save_uploads, sel_cid, rdate)
+            _cid_k, _rdate_k = str(sel_cid), str(rdate)
+            _merged_m = merge_subject_media(_prev_m, _base_m, _subj_u, Save_uploads, _cid_k, _rdate_k)
+            _media_root = _latest_db.setdefault("media", {})
+            _media_root.setdefault(_cid_k, {})[_rdate_k] = _merged_m
             Save_db(_latest_db)
-            st.session_state.db = _latest_db
+            try:
+                _reloaded = Load_db()
+                if isinstance(_reloaded, dict) and _reloaded.get("media"):
+                    _reloaded.setdefault("media", {}).setdefault(_cid_k, {})[_rdate_k] = _merged_m
+                    st.session_state.db = _reloaded
+                else:
+                    st.session_state.db = _latest_db
+            except Exception:
+                st.session_state.db = _latest_db
             st.success(_bi("تم حفظ التقرير اليومي والملاحظات والوسائط بنجاح!", "Daily report, notes & media saved successfully!"))
             st.rerun()
 
@@ -2063,7 +2074,15 @@ def _safe_show_image(path_or_url, caption):
         except Exception:
             st.warning(_bi("تعذر عرض الصورة حالياً.", "Unable to display image right now."))
             return
-    if _is_url(path_or_url) or os.path.exists(path_or_url):
+    if isinstance(path_or_url, str) and path_or_url.startswith("file://"):
+        path_or_url = path_or_url[7:]
+    _cand_path = path_or_url
+    if isinstance(path_or_url, str) and not _is_url(path_or_url) and not os.path.exists(path_or_url):
+        _alt = Path(MEDIA_DIR) / Path(path_or_url).name
+        if _alt.exists():
+            _cand_path = str(_alt)
+    if _is_url(path_or_url) or os.path.exists(_cand_path):
+        path_or_url = _cand_path
         try:
             st.image(path_or_url, caption=caption)
         except Exception:
