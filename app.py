@@ -1258,10 +1258,7 @@ def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None, 
         _in_parents_page = ("Parents Page" in _cur_page)
         _can_edit = bool(allow_edit) and (not bool(read_only)) and (not _in_parents_page) and (_role_now in ("owner", "admin", "teacher", "assistant"))
         if not _can_edit:
-            st.markdown(
-                '<div style="background:linear-gradient(135deg,#e6f2fc 0%,#d4e8f8 100%);border:1.5px solid #8fb8de;border-radius:14px;padding:9px 14px;color:#102e4a;font-weight:700;font-size:13px;margin-top:6px;">🔒 Read-only view for parents • عرض للقراءة فقط لولي الأمر</div>',
-                unsafe_allow_html=True,
-            )
+            pass
         else:
             with st.expander("Update Today's Diary / تحديث اليومية"):
 
