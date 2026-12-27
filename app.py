@@ -981,6 +981,20 @@ def _merge_media_list(prev_items, new_items):
     return out
 
 def merge_subject_media(prev_media, base_media, uploads_by_subj, save_fn, cid, rdate):
+    prev_media = dict(prev_media or {})
+    base_media = dict(base_media or {})
+    try:
+        _db_m = (st.session_state.get("db") or {}).get("media", {})
+        if isinstance(_db_m, dict):
+            _stored = (_db_m.get(str(cid)) or _db_m.get(cid) or {})
+            if isinstance(_stored, dict):
+                _stored_day = _stored.get(str(rdate)) or _stored.get(rdate)
+                if isinstance(_stored_day, dict):
+                    for _k, _v in _stored_day.items():
+                        if _v and not prev_media.get(_k):
+                            prev_media[_k] = _v
+    except Exception:
+        pass
     merged = {
         "booklet_photos": _merge_media_list(prev_media.get("booklet_photos", []), base_media.get("booklet_photos", [])),
         "activity_videos": _merge_media_list(prev_media.get("activity_videos", []), base_media.get("activity_videos", [])),
@@ -1157,6 +1171,17 @@ def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=
             unsafe_allow_html=True,
         )
 
+        _mm_db_media = (st.session_state.get("db") or {}).get("media", {})
+        if not isinstance(media_info, dict) or not any(media_info.get(k) for k in ("bump_photos", "booklet_photos", "extra_photos")):
+            _cand = None
+            if isinstance(_mm_db_media, dict):
+                _c_by_cid = _mm_db_media.get(str(cid)) or _mm_db_media.get(cid)
+                if isinstance(_c_by_cid, dict):
+                    _cand = _c_by_cid.get(str(rdate)) or _c_by_cid.get(rdate)
+                if _cand is None:
+                    _cand = _mm_db_media.get(f"{cid}_{rdate}") or _mm_db_media.get(f"{cid}:{rdate}")
+            if isinstance(_cand, dict):
+                media_info = _cand
         if isinstance(media_info, dict):
             for p_img in _media_urls(media_info.get("bump_photos", [])):
                 _safe_show_image(p_img, f"Incident / Bump Photo — {_media_name(p_img)}")
