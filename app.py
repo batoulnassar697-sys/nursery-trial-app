@@ -18,7 +18,22 @@ from dev_lock import enforce_app_lock_or_stop
 import sys as _sys
 if "models" in _sys.modules and getattr(_sys.modules["models"], "__spec__", None) is None:
     _sys.modules.pop("models", None)
-from models import Activitylog, Bookletlog, Circletimelog, Meallog, Monthlyhighlightslog, Dailyreport, ChildRegistry
+try:
+    from models import Activitylog, Bookletlog, Circletimelog, Meallog, Monthlyhighlightslog, Dailyreport, ChildRegistry
+except KeyError:
+    import importlib.util as _ilu, sys as _sys
+    _m_path = _P(__file__).resolve().parent / "models.py"
+    _spec = _ilu.spec_from_file_location("models", str(_m_path))
+    _mod = _ilu.module_from_spec(_spec)
+    _sys.modules["models"] = _mod
+    _spec.loader.exec_module(_mod)
+    Activitylog = _mod.Activitylog
+    Bookletlog = _mod.Bookletlog
+    Circletimelog = _mod.Circletimelog
+    Meallog = _mod.Meallog
+    Monthlyhighlightslog = _mod.Monthlyhighlightslog
+    Dailyreport = _mod.Dailyreport
+    ChildRegistry = _mod.ChildRegistry
 
 PARENT_FOOD_NOTE = "Note: No sweets or fruits are served during breakfast; they are served in snacks after lunch."
 
