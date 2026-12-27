@@ -1106,7 +1106,7 @@ def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=
 
     with st.container(border=True):
         if show_card and "Render_daily_diary_card" in globals():
-            Render_daily_diary_card(cid, child_name, rdate=rdate, rep_text=rep_text, read_only=(str(st.session_state.get('auth_role') or globals().get('_role') or 'parent').strip().lower() == 'parent'))
+            Render_daily_diary_card(cid, child_name, rdate=rdate, rep_text=rep_text, read_only=True, allow_edit=False)
 
         st.markdown(
             f"""
@@ -1148,7 +1148,7 @@ def _mm_render_parent_daily_report(cid, child_name, rdate, rep_text, media_info=
 # === MISS_MAMY_UNIFIED_DAILY_REPORT_END ===
 
 
-def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None, read_only=False):
+def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None, read_only=True, allow_edit=False):
     db = st.session_state.get("db", {})
     reports = db.get("reports", {})
     raw_rep = reports.get(cid, {}) if isinstance(reports, dict) else {}
@@ -1254,7 +1254,10 @@ def Render_daily_diary_card(cid, child_name="Child", rdate=None, rep_text=None, 
             or ("parent" if read_only else "")
         ).strip().lower()
         _is_parent_view = bool(read_only) or (_role_now in ("", "parent", "user"))
-        if _is_parent_view and _role_now not in ("owner", "admin", "teacher", "assistant"):
+        _cur_page = str(st.session_state.get("Page") or globals().get("Page") or "").strip()
+        _in_parents_page = ("Parents Page" in _cur_page)
+        _can_edit = bool(allow_edit) and (not bool(read_only)) and (not _in_parents_page) and (_role_now in ("owner", "admin", "teacher", "assistant"))
+        if not _can_edit:
             st.markdown(
                 '<div style="background:linear-gradient(135deg,#e6f2fc 0%,#d4e8f8 100%);border:1.5px solid #8fb8de;border-radius:14px;padding:9px 14px;color:#102e4a;font-weight:700;font-size:13px;margin-top:6px;">🔒 Read-only view for parents • عرض للقراءة فقط لولي الأمر</div>',
                 unsafe_allow_html=True,
@@ -2031,6 +2034,8 @@ def _safe_show_video(path_or_url):
         st.info(_bi("الفيديو غير متوفر حالياً.", "Video is not available right now."))
 
 if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in ("parent", "owner", "admin"):
+    if str(_role).strip().lower() in ("teacher", "assistant"):
+        st.info(_bi("لتعديل اليومية والتقارير، يرجى الانتقال إلى صفحة المعلمين (Teachers Page).", "To edit diaries and reports, please use the Teachers Page."))
     fresh_db = Load_db()
     fresh_db.setdefault("children", {})
     fresh_db.setdefault("reports", {})
