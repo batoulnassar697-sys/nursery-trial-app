@@ -15,6 +15,9 @@ import streamlit as st
 import streamlit.components.v1 as _st_components
 from dev_lock import enforce_app_lock_or_stop
 
+import sys as _sys
+if "models" in _sys.modules and getattr(_sys.modules["models"], "__spec__", None) is None:
+    _sys.modules.pop("models", None)
 from models import Activitylog, Bookletlog, Circletimelog, Meallog, Monthlyhighlightslog, Dailyreport, ChildRegistry
 
 PARENT_FOOD_NOTE = "Note: No sweets or fruits are served during breakfast; they are served in snacks after lunch."
