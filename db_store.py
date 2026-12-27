@@ -36,13 +36,12 @@ def Save_uploads(files, prefix):
             raw_name = _ctrl.sub("", Path(getattr(f, "name", f"upload_{idx}")).name).strip()
             safe_name = "".join(c if c.isalnum() or c in "._-" else "_" for c in raw_name) or f"upload_{idx}"
             import time, hashlib
-            _h = hashlib.sha256(data).hexdigest()[:8]
-            obj_name = f"{clean_prefix}_{int(time.time())}_{idx}_{_h}_{safe_name}"
-            data = None
             _raw_buf = f.getbuffer() if hasattr(f, "getbuffer") else f.getvalue()
             data = bytes(_raw_buf)
             if not data:
                 continue
+            _h = hashlib.sha256(data).hexdigest()[:8]
+            obj_name = f"{clean_prefix}_{int(time.time())}_{idx}_{_h}_{safe_name}"
             content_type = _ctrl.sub("", str(getattr(f, "type", None) or "application/octet-stream")).strip() or "application/octet-stream"
 
             if clean_sb_url and clean_sb_key and clean_sb_bucket:
