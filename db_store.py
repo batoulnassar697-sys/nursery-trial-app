@@ -35,7 +35,9 @@ def Save_uploads(files, prefix):
             clean_prefix = re.sub(r"[^A-Za-z0-9._-]+", "_", _ctrl.sub("", str(prefix or ""))).strip("_") or "media"
             raw_name = _ctrl.sub("", Path(getattr(f, "name", f"upload_{idx}")).name).strip()
             safe_name = "".join(c if c.isalnum() or c in "._-" else "_" for c in raw_name) or f"upload_{idx}"
-            obj_name = f"{clean_prefix}_{idx}_{safe_name}"
+            import time, hashlib
+            _h = hashlib.sha256(data).hexdigest()[:8]
+            obj_name = f"{clean_prefix}_{int(time.time())}_{idx}_{_h}_{safe_name}"
             data = bytes(f.getbuffer() if hasattr(f, "getbuffer") else f.getvalue())
             content_type = _ctrl.sub("", str(getattr(f, "type", None) or "application/octet-stream")).strip() or "application/octet-stream"
 
@@ -66,7 +68,24 @@ def Save_uploads(files, prefix):
 
             target = MEDIA_DIR / obj_name
             target.write_bytes(data)
-            saved_paths.append(str(target))
+            ext = Path(safe_name).suffix.lower()
+            mime_map = {
+                ".jpg": "image/jpeg",
+                ".jpeg": "image/jpeg",
+                ".png": "image/png",
+                ".webp": "image/webp",
+                ".gif": "image/gif",
+            }
+            if content_type.startswith("image/") or ext in mime_map:
+                import base64
+                if len(data) <= 1_500_000:
+                    mime = content_type if content_type.startswith("image/") else mime_map.get(ext, "image/jpeg")
+                    b64 = base64.b64encode(data).decode("ascii")
+                    saved_paths.append(f"data:{mime};base64,{b64}")
+                else:
+                    saved_paths.append(str(target))
+            else:
+                saved_paths.append(str(target))
         except Exception as e:
             try:
                 st.warning(f"Upload failed for {getattr(f, 'name', idx)}: {e}")

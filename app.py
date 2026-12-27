@@ -2003,11 +2003,23 @@ def _media_name(val, fallback="media"):
     return Path(clean).name or fallback
 
 def _is_url(val):
-    return isinstance(val, str) and val.strip().lower().startswith(("http://", "https://"))
+    if not isinstance(val, str):
+        return False
+    s = val.strip().lower()
+    return s.startswith(("http://", "https://", "data:image/"))
 
 def _safe_show_image(path_or_url, caption):
     if not path_or_url:
         return
+    if isinstance(path_or_url, str) and path_or_url.strip().lower().startswith("data:image/"):
+        try:
+            import base64
+            _, b64_part = path_or_url.split(",", 1)
+            st.image(base64.b64decode(b64_part), caption=caption)
+            return
+        except Exception:
+            st.warning(_bi("تعذر عرض الصورة حالياً.", "Unable to display image right now."))
+            return
     if _is_url(path_or_url) or os.path.exists(path_or_url):
         try:
             st.image(path_or_url, caption=caption)
