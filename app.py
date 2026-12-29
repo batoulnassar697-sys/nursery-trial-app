@@ -1691,11 +1691,14 @@ st.markdown("""
 
 _role_pages = {
     "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "🎉 Events & Parties", "🆕 New Children Requests"],
-    "teacher": ["👩‍🏫 Teachers Page"],
+    "teacher": ["👩‍🏫 Teachers Page", "🎉 Events & Parties"],
     "assistant": ["👩‍🏫 Teachers Page"],
     "parent": ["👨‍👩‍👧 Parents Page", "🎉 Events & Parties"],
 }
-_allowed_pages = _role_pages.get(str(_role).strip().lower(), ["👨‍👩‍👧 Parents Page"])
+_role_key = str(_role).strip().lower()
+_allowed_pages = list(_role_pages.get(_role_key, ["👨‍👩‍👧 Parents Page", "🎉 Events & Parties"]))
+if "🎉 Events & Parties" not in _allowed_pages:
+    _allowed_pages.append("🎉 Events & Parties")
 if "ui_lang" not in st.session_state:
     _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
     if _qp_lang in ("en", "english"):
@@ -2261,7 +2264,7 @@ def _mm_render_events_and_parties(role: str):
     import datetime as _dt
 
     role_norm = str(role or "").strip().lower()
-    can_manage = role_norm in ("owner", "admin", "teacher")
+    can_manage = role_norm in ("owner", "admin", "teacher", "teachers", "staff")
 
     st.markdown(
         """
