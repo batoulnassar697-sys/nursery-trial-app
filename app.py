@@ -2263,6 +2263,115 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
 # === MISS_MAMY_NEW_CHILDREN_REQUESTS_PAGE ===
 
 
+
+
+def _mm_render_class_event_uploader(role: str, active_class: str = ""):
+    import uuid, datetime as _dt
+    role_norm = str(role or "").strip().lower()
+    if role_norm not in ("owner", "admin", "teacher", "teachers", "staff"):
+        return
+
+    db_cur = st.session_state.get("db")
+    if not isinstance(db_cur, dict):
+        db_cur = Load_db()
+        st.session_state.db = db_cur
+    events = db_cur.setdefault("events_gallery", [])
+    if not isinstance(events, list):
+        events = []
+        db_cur["events_gallery"] = events
+
+    st.subheader(_bi("🎉 صور الكلاس في الحفلات والإيفنتات", "🎉 Class Photos in Events & Parties"))
+    event_titles = [e.get("title", "Event") for e in events if isinstance(e, dict) and e.get("title")]
+
+    with st.expander(_bi("➕ إضافة صور كلاسك لإيفنت (أو إنشاء إيفنت جديد)", "➕ Add Your Class Photos to an Event"), expanded=False):
+        with st.form(f"mm_class_ev_form_{active_class or 'all'}", clear_on_submit=True):
+            mode = st.radio(
+                _bi("الاختيار", "Choice"),
+                [_bi("إضافة صور لإيفنت موجود", "Add to existing event"), _bi("إنشاء إيفنت جديد بصور الكلاس", "Create new event with class photos")],
+                horizontal=True,
+            )
+            sel_ev = st.selectbox(_bi("اختر الإيفنت", "Select Event"), event_titles or [_bi("حفلة المدرسة", "School Event")])
+            new_title = st.text_input(_bi("اسم الإيفنت الجديد", "New Event Title"))
+            cls_name = st.text_input(_bi("اسم الكلاس", "Class Name"), value=str(active_class or ""))
+            ev_date = st.date_input(_bi("التاريخ", "Date"), value=_dt.date.today())
+            ev_note = st.text_input(_bi("ملاحظة قصيرة", "Short Note"))
+            ev_files = st.file_uploader(
+                _bi("ارفع صور الكلاس", "Upload Class Photos"),
+                type=["png", "jpg", "jpeg", "webp"],
+                accept_multiple_files=True,
+            )
+            ok = st.form_submit_button(_bi("💾 حفظ صور الكلاس", "💾 Save Class Photos"), type="primary")
+            if ok:
+                saved_imgs = Save_uploads(ev_files, f"class_ev_{(cls_name or 'all').replace(' ', '_')}") if ev_files else []
+                latest_db = Load_db()
+                if not isinstance(latest_db, dict):
+                    latest_db = dict(db_cur)
+                ev_list = latest_db.setdefault("events_gallery", [])
+                if not isinstance(ev_list, list):
+                    ev_list = []
+                    latest_db["events_gallery"] = ev_list
+
+                target_title = new_title.strip() if "إنشاء" in mode or "Create" in mode else sel_ev
+                target_ev = next(
+                    (x for x in ev_list if isinstance(x, dict) and str(x.get("title")) == str(target_title) and "إنشاء" not in mode and "Create" not in mode),
+                    None,
+                )
+                cls_key = (cls_name or active_class or "General").strip()
+                if target_ev is not None:
+                    by_cls = target_ev.setdefault("class_photos", {})
+                    if not isinstance(by_cls, dict):
+                        by_cls = {}
+                        target_ev["class_photos"] = by_cls
+                    by_cls.setdefault(cls_key, []).extend(saved_imgs)
+                    target_ev.setdefault("photos", []).extend(saved_imgs)
+                else:
+                    ev_list.insert(0, {
+                        "id": uuid.uuid4().hex[:10],
+                        "title": target_title or "School Event",
+                        "category": "School Event",
+                        "date": ev_date.isoformat(),
+                        "note": ev_note.strip(),
+                        "photos": list(saved_imgs),
+                        "class_photos": {cls_key: list(saved_imgs)},
+                        "created_by": role_norm,
+                    })
+                Save_db(latest_db)
+                st.session_state.db = latest_db
+                st.success(_bi("تم حفظ صور الكلاس وظهورها للأهالي!", "Class photos saved and shared with parents!"))
+                st.rerun()
+
+
+def _mm_render_parent_events_feed(child_class: str = ""):
+    db_cur = st.session_state.get("db") or {}
+    events = db_cur.get("events_gallery") or []
+    if not isinstance(events, list) or not events:
+        return
+
+    st.markdown("### 🎉 " + _bi("أحدث الحفلات والإيفنتات (صور الكلاس والمدرسة)", "Latest Events & Parties (Class & School Photos)"))
+    for ev in events[:5]:
+        if not isinstance(ev, dict):
+            continue
+        title = str(ev.get("title", "Event"))
+        ev_date = str(ev.get("date", ""))
+        note = str(ev.get("note", ""))
+        by_cls = ev.get("class_photos") if isinstance(ev.get("class_photos"), dict) else {}
+        cls_imgs = []
+        if child_class:
+            for k, v in by_cls.items():
+                if str(k).strip().lower() == str(child_class).strip().lower():
+                    cls_imgs.extend(v or [])
+        imgs = _media_urls(cls_imgs or ev.get("photos", []))
+
+        with st.container(border=True):
+            st.markdown(f"**{title}** • `{ev_date}`" + (f" — {_bi('كلاس', 'Class')}: `{child_class}`" if cls_imgs and child_class else ""))
+            if note:
+                st.caption(note)
+            if imgs:
+                cols = st.columns(min(3, len(imgs)))
+                for i, u in enumerate(imgs[:6]):
+                    with cols[i % len(cols)]:
+                        _safe_show_image(u, f"{title} ({i+1})")
+
 def _mm_render_events_and_parties(role: str):
     import uuid
     import datetime as _dt
