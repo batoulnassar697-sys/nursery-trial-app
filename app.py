@@ -1699,8 +1699,6 @@ _role_key = str(_role).strip().lower()
 _allowed_pages = list(_role_pages.get(_role_key, ["👨‍👩‍👧 Parents Page", "🎉 Events & Parties"]))
 if "🎉 Events & Parties" not in _allowed_pages:
     _allowed_pages.append("🎉 Events & Parties")
-if "🎉 Events & Parties" not in _allowed_pages:
-    _allowed_pages.append("🎉 Events & Parties")
 if "ui_lang" not in st.session_state:
     _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
     if _qp_lang in ("en", "english"):
@@ -1711,6 +1709,10 @@ if "ui_lang" not in st.session_state:
         st.session_state.ui_lang = "العربية"
 ui_lang = st.sidebar.radio("🌐 Language / اللغة", ["العربية", "English"], index=0 if st.session_state.ui_lang == "العربية" else 1, key="ui_lang_radio")
 st.session_state.ui_lang = ui_lang
+if st.sidebar.button("🎉 Events & Parties", key="sb_events_gallery_btn", use_container_width=True):
+    st.session_state.active_page = "🎉 Events & Parties"
+    st.session_state.pages_bar_open = True
+    st.rerun()
 st.query_params["lang"] = "ar" if ui_lang == "العربية" else "en"
 _is_ar = (ui_lang == "العربية")
 
