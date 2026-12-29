@@ -2343,7 +2343,15 @@ def _mm_render_class_event_uploader(role: str, active_class: str = ""):
 
 def _mm_render_parent_events_feed(child_class: str = ""):
     db_cur = st.session_state.get("db") or {}
-    events = db_cur.get("events_gallery") or []
+    events = db_cur.get("events_gallery")
+    if not isinstance(events, list):
+        try:
+            _fdb = Load_db()
+            if isinstance(_fdb, dict) and isinstance(_fdb.get("events_gallery"), list):
+                events = _fdb["events_gallery"]
+                db_cur["events_gallery"] = events
+        except Exception:
+            events = []
     if not isinstance(events, list) or not events:
         return
 
