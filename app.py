@@ -1699,6 +1699,8 @@ _role_key = str(_role).strip().lower()
 _allowed_pages = list(_role_pages.get(_role_key, ["👨‍👩‍👧 Parents Page", "🎉 Events & Parties"]))
 if "🎉 Events & Parties" not in _allowed_pages:
     _allowed_pages.append("🎉 Events & Parties")
+if "🎉 Events & Parties" not in _allowed_pages:
+    _allowed_pages.append("🎉 Events & Parties")
 if "ui_lang" not in st.session_state:
     _qp_lang = str(st.query_params.get("lang", "")).strip().lower()
     if _qp_lang in ("en", "english"):
