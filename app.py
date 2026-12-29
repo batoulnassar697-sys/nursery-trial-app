@@ -1690,10 +1690,10 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 _role_pages = {
-    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "🆕 New Children Requests"],
+    "owner": ["👑 Nursery Owners (Children)", "👩‍🏫 Teachers Page", "👨‍👩‍👧 Parents Page", "🎉 Events & Parties", "🆕 New Children Requests"],
     "teacher": ["👩‍🏫 Teachers Page"],
     "assistant": ["👩‍🏫 Teachers Page"],
-    "parent": ["👨‍👩‍👧 Parents Page"],
+    "parent": ["👨‍👩‍👧 Parents Page", "🎉 Events & Parties"],
 }
 _allowed_pages = _role_pages.get(str(_role).strip().lower(), ["👨‍👩‍👧 Parents Page"])
 if "ui_lang" not in st.session_state:
@@ -2254,6 +2254,168 @@ if Page == "👨‍👩‍👧 Parents Page" and str(_role).strip().lower() in (
 
 
 # === MISS_MAMY_NEW_CHILDREN_REQUESTS_PAGE ===
+
+
+def _mm_render_events_and_parties(role: str):
+    import uuid
+    import datetime as _dt
+
+    role_norm = str(role or "").strip().lower()
+    can_manage = role_norm in ("owner", "admin", "teacher")
+
+    st.markdown(
+        """
+        <style>
+          .mm-event-card {
+            background: linear-gradient(145deg, #fff9fc 0%, #f3f9ff 100%);
+            border: 2px solid rgba(43, 138, 198, 0.22);
+            border-radius: 20px;
+            padding: 16px 18px;
+            margin-bottom: 14px;
+            box-shadow: 0 8px 20px rgba(23, 63, 99, 0.06);
+          }
+          .mm-event-tag {
+            display: inline-block;
+            background: linear-gradient(135deg, #EA5B9B, #F58220);
+            color: #fff;
+            font-weight: 700;
+            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-bottom: 6px;
+          }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.header(_bi("🎉 صور الحفلات والإيفنتات", "🎉 Events & Parties Gallery"))
+    st.caption(_bi(
+        "ألبومات صور الحفلات، أعياد الميلاد، والأنشطة الخاصة بأكاديمية Miss Mamy British.",
+        "Photo albums for parties, birthdays, and special events at Miss Mamy British Academy."
+    ))
+
+    db_cur = st.session_state.get("db")
+    if not isinstance(db_cur, dict):
+        db_cur = Load_db()
+        st.session_state.db = db_cur
+    events = db_cur.setdefault("events_gallery", [])
+    if not isinstance(events, list):
+        events = []
+        db_cur["events_gallery"] = events
+
+    if can_manage:
+        with st.expander(_bi("➕ إضافة حفلة أو إيفنت جديد", "➕ Add New Party / Event"), expanded=len(events) == 0):
+            with st.form("mm_add_event_form", clear_on_submit=True):
+                c1, c2, c3 = st.columns([2, 1, 1])
+                with c1:
+                    ev_title = st.text_input(_bi("اسم الحفلة / الإيفنت", "Event / Party Title"), placeholder=_bi("مثال: حفلة الكريسماس", "e.g. Winter Party"))
+                with c2:
+                    ev_type = st.selectbox(
+                        _bi("التصنيف", "Category"),
+                        ["Birthday Party", "Seasonal Party", "Graduation", "Field Trip", "School Event"],
+                    )
+                with c3:
+                    ev_date = st.date_input(_bi("التاريخ", "Date"), value=_dt.date.today())
+
+                ev_note = st.text_area(_bi("وصف قصير (اختياري)", "Short Note (Optional)"))
+                ev_files = st.file_uploader(
+                    _bi("رفع صور الحفلة أو الإيفنت", "Upload Event / Party Photos"),
+                    type=["png", "jpg", "jpeg", "webp"],
+                    accept_multiple_files=True,
+                )
+                submitted = st.form_submit_button(_bi("💾 حفظ الألبوم", "💾 Save Album"), type="primary")
+
+                if submitted:
+                    if not ev_title.strip():
+                        st.warning(_bi("من فضلك أدخلي اسم الحفلة أو الإيفنت.", "Please enter an event title."))
+                    else:
+                        saved_imgs = Save_uploads(ev_files, f"event_{ev_date.isoformat()}") if ev_files else []
+                        latest_db = Load_db()
+                        if not isinstance(latest_db, dict):
+                            latest_db = dict(db_cur)
+                        ev_list = latest_db.setdefault("events_gallery", [])
+                        if not isinstance(ev_list, list):
+                            ev_list = []
+                            latest_db["events_gallery"] = ev_list
+                        ev_list.insert(0, {
+                            "id": uuid.uuid4().hex[:10],
+                            "title": ev_title.strip(),
+                            "category": ev_type,
+                            "date": ev_date.isoformat(),
+                            "note": ev_note.strip(),
+                            "photos": saved_imgs,
+                            "created_by": role_norm,
+                        })
+                        Save_db(latest_db)
+                        st.session_state.db = latest_db
+                        st.success(_bi("تم حفظ ألبوم الحفلة بنجاح!", "Event album saved successfully!"))
+                        st.rerun()
+
+    if not events:
+        st.info(_bi("لا توجد حفلات أو إيفنتات مضافة حتى الآن.", "No parties or events have been added yet."))
+        return
+
+    f_col1, f_col2 = st.columns([2, 1])
+    with f_col1:
+        search_q = st.text_input(_bi("بحث باسم الحفلة", "Search by event name"), placeholder="...").strip().lower()
+    with f_col2:
+        cats = ["All"] + sorted({str(e.get("category") or "School Event") for e in events if isinstance(e, dict)})
+        sel_cat = st.selectbox(_bi("تصفية بالتصنيف", "Filter by category"), cats)
+
+    filtered = [
+        e for e in events
+        if isinstance(e, dict)
+        and (sel_cat == "All" or str(e.get("category") or "School Event") == sel_cat)
+        and (not search_q or search_q in str(e.get("title", "")).lower() or search_q in str(e.get("note", "")).lower())
+    ]
+
+    if not filtered:
+        st.info(_bi("لا توجد نتائج مطابقة للبحث.", "No matching events found."))
+        return
+
+    for ev in filtered:
+        ev_id = str(ev.get("id", ""))
+        title = str(ev.get("title", "Event"))
+        cat = str(ev.get("category", "School Event"))
+        ev_date = str(ev.get("date", ""))
+        note = str(ev.get("note", ""))
+        photos = _media_urls(ev.get("photos", []))
+
+        st.markdown(
+            f"""
+            <div class="mm-event-card">
+              <div class="mm-event-tag">{cat} • {ev_date}</div>
+              <h4 style="margin:2px 0 6px 0;">{title}</h4>
+              <div style="opacity:0.85;">{note}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        if photos:
+            cols = st.columns(min(3, len(photos)))
+            for idx, p_url in enumerate(photos):
+                with cols[idx % len(cols)]:
+                    _safe_show_image(p_url, f"{title} ({idx + 1})")
+        else:
+            st.caption(_bi("لا توجد صور مرفقة لهذا الألبوم.", "No photos attached to this album."))
+
+        if can_manage and ev_id:
+            if st.button(_bi("🗑️ حذف الألبوم", "🗑️ Delete Album"), key=f"del_ev_{ev_id}"):
+                latest_db = Load_db()
+                ev_list = latest_db.get("events_gallery", [])
+                if isinstance(ev_list, list):
+                    latest_db["events_gallery"] = [x for x in ev_list if not (isinstance(x, dict) and str(x.get("id")) == ev_id)]
+                    Save_db(latest_db)
+                    st.session_state.db = latest_db
+                    st.rerun()
+
+
+
+if Page == "🎉 Events & Parties":
+    _mm_render_events_and_parties(_role)
+
 if Page == "🆕 New Children Requests":
     if str(_role).strip().lower() != "owner":
         st.error(_bi("هذه الصفحة متاحة لصاحبة الحضانة فقط.", "This page is available for Nursery Owners only."))
